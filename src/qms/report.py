@@ -31,9 +31,12 @@ class ReportInputs:
     """Everything the report shows that does not come from the records themselves."""
 
     diagnostics: Sequence[Diagnostic]
-    commit: tuple[str, bool] | None = None
+    tree: str | None = None
+    """Git tree id of the project folder's files (see ``changetimes.records_tree``)."""
     as_of: dt.date | None = None
     version: str = __version__
+    shallow: bool = False
+    """True when the change times came from a shallow git clone."""
 
 
 def _rel(project: Project, path: Path | None) -> str:
@@ -49,14 +52,23 @@ def _sorted(diags: Sequence[Diagnostic], project: Project) -> list[Diagnostic]:
     return sorted(diags, key=lambda d: (d.rule, _rel(project, d.path), d.message))
 
 
-def _commit_text(commit: tuple[str, bool] | None) -> str:
-    if commit is None:
-        return "not in a git work tree (or nothing committed)"
-    sha, dirty = commit
-    text = f"`{sha}` (last commit that changed the project folder)"
-    if dirty:
-        text += "; **the project folder has uncommitted changes**"
-    return text
+def _tree_text(tree: str | None) -> str:
+    if tree is None:
+        return "not in a git work tree"
+    return (
+        f"`{tree}` (git tree id of the project folder's files; `git rev-parse"
+        " <commit>:<folder>` prints the same id for a commit that holds them)"
+    )
+
+
+def _staleness_text(project: Project, inputs: ReportInputs) -> str:
+    source = project.config.staleness_source
+    if source == "git" and inputs.shallow:
+        return (
+            "git (shallow clone: every record reads the boundary commit's time, so R007 results"
+            " are unreliable; fetch full history)"
+        )
+    return source
 
 
 def _check_text(diags: Sequence[Diagnostic]) -> str:
@@ -72,14 +84,14 @@ def _facts(project: Project, inputs: ReportInputs) -> list[str]:
     rows: list[tuple[str, str]] = [
         ("Project", f"`{project.root.resolve().name}`"),
         ("qms version", inputs.version),
-        ("Records commit", _commit_text(inputs.commit)),
+        ("Records tree", _tree_text(inputs.tree)),
     ]
     if inputs.as_of is not None:
         rows.append(("As of", inputs.as_of.isoformat()))
     rows += [
         ("Records loaded", str(len(project.entries))),
         ("Acceptability threshold", str(project.config.acceptability_threshold)),
-        ("Staleness source (R007)", project.config.staleness_source),
+        ("Staleness source (R007)", _staleness_text(project, inputs)),
         ("Check result", _check_text(inputs.diagnostics)),
     ]
     return table(("Field", "Value"), rows)

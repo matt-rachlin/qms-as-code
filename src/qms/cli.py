@@ -13,7 +13,7 @@ from typing import Annotated
 import typer
 
 from qms import __version__
-from qms.changetimes import ChangeTimes, change_times_from_source, records_commit
+from qms.changetimes import ChangeTimes, GitChangeTimes, change_times_from_source, records_tree
 from qms.dot import render_dot
 from qms.loader import Project, StalenessSource, load_project
 from qms.matrix import build_matrix, render_csv, render_markdown
@@ -37,9 +37,19 @@ def change_times_for(root: Path, source: StalenessSource = "git") -> ChangeTimes
     return change_times_from_source(root, source)
 
 
-def commit_for(root: Path) -> tuple[str, bool] | None:
-    """The records commit ``qms report`` shows; replaced in tests."""
-    return records_commit(root)
+def tree_for(root: Path) -> str | None:
+    """The records tree id ``qms report`` shows; replaced in tests."""
+    return records_tree(root)
+
+
+SHALLOW_WARNING = (
+    "shallow git clone: R007 reads the boundary commit's time for every record, so verified"
+    " records can look stale; fetch full history (actions/checkout fetch-depth: 0)"
+)
+
+
+def _is_shallow(times: ChangeTimes) -> bool:
+    return isinstance(times, GitChangeTimes) and times.shallow
 
 
 ProjectArg = Annotated[Path, typer.Argument(help="Project folder (holds qms.toml).")]
@@ -118,7 +128,12 @@ def check(
     """Run every rule. Exit 1 if any error is found, 2 if qms itself fails."""
     with _internal_errors(fmt):
         project = _load(path)
-        diags = run_check(project, change_times_for(path, project.config.staleness_source))
+        times = change_times_for(path, project.config.staleness_source)
+        if _is_shallow(times):
+            if fmt is Format.GITHUB:
+                typer.echo(f"::warning title=qms shallow clone::{escape_data(SHALLOW_WARNING)}")
+            typer.echo(f"warning: {SHALLOW_WARNING}", err=True)
+        diags = run_check(project, times)
         typer.echo(render(fmt, diags, len(project.entries), project.skipped))
     if has_errors(diags):
         raise typer.Exit(1)
@@ -185,6 +200,7 @@ def report(
             raise typer.Exit(2) from None
     with _internal_errors():
         project = _load(path)
-        diags = run_check(project, change_times_for(path, project.config.staleness_source))
-        inputs = ReportInputs(diags, commit_for(path), as_of_date)
+        times = change_times_for(path, project.config.staleness_source)
+        diags = run_check(project, times)
+        inputs = ReportInputs(diags, tree_for(path), as_of_date, shallow=_is_shallow(times))
         _emit(render_report(project, inputs), out)

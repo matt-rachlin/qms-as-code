@@ -18,7 +18,9 @@ A shallow clone reports the boundary commit for every file, so CI should fetch f
 from __future__ import annotations
 
 import datetime as dt
+import os
 import subprocess
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, Protocol
@@ -57,7 +59,7 @@ class FixedChangeTimes:
         return self.times.get(path, self.default)
 
 
-def _git(cwd: Path, *args: str) -> str | None:
+def _git(cwd: Path, *args: str, env: Mapping[str, str] | None = None) -> str | None:
     try:
         proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
             ["git", "-c", "core.quotepath=false", *args],  # noqa: S607
@@ -65,6 +67,7 @@ def _git(cwd: Path, *args: str) -> str | None:
             capture_output=True,
             text=True,
             check=False,
+            env={**os.environ, **env} if env else None,
         )
     except OSError:
         return None
@@ -80,11 +83,14 @@ class GitChangeTimes:
         self.toplevel: Path | None = None
         self.committed: dict[Path, dt.datetime] = {}
         self.dirty: set[Path] = set()
+        self.shallow = False
+        """True when the clone is shallow: every file then reads the boundary commit's time."""
         top = _git(root, "rev-parse", "--show-toplevel")
         if top is None:
             return
         toplevel = Path(top.strip()).resolve()
         self.toplevel = toplevel
+        self.shallow = bool(is_shallow(toplevel))
         rel = root.resolve().relative_to(toplevel).as_posix() or "."
         self._read_log(toplevel, rel)
         self._read_status(toplevel, rel)
@@ -139,12 +145,38 @@ def change_times_from_source(root: Path, source: Literal["git", "mtime", "off"])
             return FixedChangeTimes()
 
 
-def records_commit(root: Path) -> tuple[str, bool] | None:
-    """The last commit that changed anything under ``root``, and whether ``root`` has
-    uncommitted changes. None outside a git work tree or when nothing under ``root`` is
-    committed."""
-    out = _git(root, "log", "-1", "--format=%H", "--", ".")
-    if out is None or not out.strip():
+def is_shallow(root: Path) -> bool | None:
+    """Whether the git repository holding ``root`` is a shallow clone; None outside git."""
+    out = _git(root, "rev-parse", "--is-shallow-repository")
+    return None if out is None else out.strip() == "true"
+
+
+def records_tree(root: Path) -> str | None:
+    """The git tree id of the files under ``root``, as ``git add -A`` would stage them.
+
+    Once those files are committed, ``git rev-parse <commit>:<folder>`` prints the same id. It
+    depends only on the content (names, modes and bytes, ``.gitignore`` respected), not on any
+    commit, so it survives a squash, a rebase or an amend, and a report that names it can be
+    committed in the same commit as the records. Computed in a temporary index with a temporary
+    object store, so the repository's index and objects are not touched. None outside a git
+    work tree or when there is nothing to name.
+    """
+    top = _git(root, "rev-parse", "--show-toplevel")
+    objects = _git(root, "rev-parse", "--path-format=absolute", "--git-path", "objects")
+    if top is None or objects is None:
         return None
-    status = _git(root, "status", "--porcelain=v1", "--untracked-files=all", "--", ".")
-    return out.strip(), bool(status and status.strip())
+    toplevel = Path(top.strip()).resolve()
+    rel = root.resolve().relative_to(toplevel).as_posix()
+    with tempfile.TemporaryDirectory(prefix="qms-tree-") as tmp:
+        scratch = Path(tmp)
+        (scratch / "objects").mkdir()
+        env = {
+            "GIT_INDEX_FILE": str(scratch / "index"),
+            "GIT_OBJECT_DIRECTORY": str(scratch / "objects"),
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES": objects.strip(),
+        }
+        if _git(toplevel, "add", "-A", "--", rel, env=env) is None:
+            return None
+        prefix = [] if rel == "." else [f"--prefix={rel}/"]
+        out = _git(toplevel, "write-tree", *prefix, env=env)
+    return out.strip() if out and out.strip() else None

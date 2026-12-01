@@ -4,18 +4,23 @@ The example report in ``docs/examples/`` must match what ``qms report`` produces
 does not, regenerate it from the repository root with::
 
     uv run qms report examples/halcyon-1 --out docs/examples/halcyon-1-report.md
+
+The report names the git tree id of the project folder's files, which depends only on their
+content, so it can be regenerated and committed together with the records in one commit, and it
+stays current through a squash or a rebase.
 """
 
 from __future__ import annotations
 
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
 from qms import cli
-from qms.changetimes import records_commit
+from qms.changetimes import GitChangeTimes, is_shallow, records_tree
 from tests.support import EXAMPLES, ROOT, minimal_records, write_records
 from tests.test_changetimes import git
 
@@ -26,6 +31,11 @@ REGENERATE = "uv run qms report examples/halcyon-1 --out docs/examples/halcyon-1
 
 
 def test_checked_in_example_report_is_current() -> None:
+    if is_shallow(ROOT):
+        pytest.skip(
+            "shallow clone: R007 would read the boundary commit's time for every record, so the"
+            " report cannot match; fetch full history (git fetch --unshallow) to run this test"
+        )
     result = runner.invoke(cli.app, ["report", str(EXAMPLES / "halcyon-1")])
     assert result.exit_code == 0, result.output
     assert DOCS_REPORT.is_file(), f"missing {DOCS_REPORT}; run: {REGENERATE}"
@@ -91,7 +101,7 @@ def test_report_uses_the_staleness_source(tmp_path: Path) -> None:
     assert "| Check result | FAIL: 11 error(s), 0 warning(s) |" in text
 
 
-# --- records_commit --------------------------------------------------------------------------
+# --- records_tree and shallow clones -------------------------------------------------------
 
 
 @pytest.fixture
@@ -100,33 +110,91 @@ def needs_git() -> None:
         pytest.skip("git not installed")
 
 
-def test_records_commit_outside_git(tmp_path: Path, needs_git: None) -> None:
-    assert records_commit(tmp_path) is None
+def _out(cwd: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+    ).stdout.strip()
 
 
-def test_records_commit_names_the_last_commit_under_root(tmp_path: Path, needs_git: None) -> None:
+def _objects(repo: Path) -> list[str]:
+    return sorted(p.as_posix() for p in (repo / ".git" / "objects").rglob("*") if p.is_file())
+
+
+def test_records_tree_outside_git(tmp_path: Path, needs_git: None) -> None:
+    assert records_tree(tmp_path) is None
+
+
+def test_records_tree_is_the_folder_tree_before_and_after_commit(
+    tmp_path: Path, needs_git: None
+) -> None:
     proj = tmp_path / "proj"
     write_records(proj, minimal_records())
+    (tmp_path / ".gitignore").write_text("*.tmp\n", encoding="utf-8")
+    (proj / "scratch.tmp").write_text("ignored\n", encoding="utf-8")
     git(tmp_path, "init", "-q")
-    assert records_commit(proj) is None  # nothing committed yet
+    git(tmp_path, "add", ".gitignore")
+    git(tmp_path, "commit", "-q", "-m", "ignore")
+    objects = _objects(tmp_path)
+    before = records_tree(proj)
+    assert before is not None
+    assert len(before) == 40
+    assert _objects(tmp_path) == objects, "computing the tree must not write to the repository"
+    assert _out(tmp_path, "status", "--porcelain") == "?? proj/"
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-q", "-m", "records")
-    first = records_commit(proj)
-    assert first is not None
-    sha, dirty = first
-    assert len(sha) == 40
-    assert not dirty
-    # A commit outside the project folder does not change the answer.
+    assert _out(tmp_path, "rev-parse", "HEAD:proj") == before
+    assert records_tree(proj) == before
+    # A commit outside the folder, or rewriting the commit, does not change it.
     (tmp_path / "elsewhere.txt").write_text("x", encoding="utf-8")
     git(tmp_path, "add", ".")
-    git(tmp_path, "commit", "-q", "-m", "other")
-    assert records_commit(proj) == (sha, False)
+    git(tmp_path, "commit", "-q", "--amend", "-m", "squashed", when="2026-09-09T00:00:00+00:00")
+    assert records_tree(proj) == before
+    # Changing a record does.
     (proj / "UN-001.yaml").write_text("id: UN-001\n", encoding="utf-8")
-    assert records_commit(proj) == (sha, True)
+    assert records_tree(proj) not in (None, before)
 
 
-def test_cli_commit_source_is_records_commit(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli, "commit_for", lambda _: ("f" * 40, True))
+def test_records_tree_of_the_repository_root(tmp_path: Path, needs_git: None) -> None:
+    write_records(tmp_path, minimal_records())
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-q", "-m", "records")
+    assert records_tree(tmp_path) == _out(tmp_path, "rev-parse", "HEAD^{tree}")
+
+
+def test_cli_tree_source_is_records_tree(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "tree_for", lambda _: "f" * 40)
     text = runner.invoke(cli.app, ["report", str(EXAMPLES / "halcyon-1")]).stdout
-    assert f"`{'f' * 40}`" in text
-    assert "uncommitted changes" in text
+    assert f"| Records tree | `{'f' * 40}` (git tree id of the project folder's files" in text
+
+
+@pytest.fixture
+def shallow_clone(tmp_path: Path, needs_git: None) -> Path:
+    origin = tmp_path / "origin"
+    write_records(origin / "proj", minimal_records())
+    git(origin, "init", "-q")
+    git(origin, "add", ".")
+    git(origin, "commit", "-q", "-m", "records")
+    (origin / "later.txt").write_text("x", encoding="utf-8")
+    git(origin, "add", ".")
+    git(origin, "commit", "-q", "-m", "later")
+    clone = tmp_path / "clone"
+    git(tmp_path, "clone", "-q", "--depth", "1", origin.as_uri(), str(clone))
+    return clone
+
+
+def test_shallow_clone_is_detected(shallow_clone: Path, tmp_path: Path) -> None:
+    assert is_shallow(shallow_clone / "proj") is True
+    assert is_shallow(tmp_path / "origin") is False
+    assert is_shallow(tmp_path) is None  # not a git work tree
+    assert GitChangeTimes(shallow_clone / "proj").shallow is True
+
+
+def test_shallow_clone_is_named_by_check_and_report(shallow_clone: Path) -> None:
+    proj = str(shallow_clone / "proj")
+    checked = runner.invoke(cli.app, ["check", proj])
+    assert "warning: shallow git clone" in checked.stderr
+    github = runner.invoke(cli.app, ["check", "--format", "github", proj])
+    assert github.stdout.startswith("::warning title=qms shallow clone::")
+    report = runner.invoke(cli.app, ["report", proj]).stdout
+    assert "| Staleness source (R007) | git (shallow clone: " in report

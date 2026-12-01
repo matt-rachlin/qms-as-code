@@ -33,12 +33,12 @@ from qms.rules import check
 from tests.support import EXAMPLES, ROOT, Records, minimal_records, project_from
 
 SNAPSHOTS = ROOT / "tests" / "snapshots"
-FAKE_COMMIT = ("0123456789abcdef0123456789abcdef01234567", False)
+FAKE_TREE = "0123456789abcdef0123456789abcdef01234567"
 
 
 def _report(project: Project) -> str:
     diags = check(project, GitChangeTimes(project.root))
-    return render_report(project, ReportInputs(diags, FAKE_COMMIT, dt.date(2026, 12, 1)))
+    return render_report(project, ReportInputs(diags, FAKE_TREE, dt.date(2026, 12, 1)))
 
 
 RENDERERS: dict[str, Callable[[Project], str]] = {
@@ -273,20 +273,20 @@ def _small_report(recs: Records, inputs: ReportInputs) -> str:
 
 def test_report_without_git_or_date() -> None:
     text = _small_report(minimal_records(), ReportInputs([]))
-    assert "| Records commit | not in a git work tree (or nothing committed) |" in text
+    assert "| Records tree | not in a git work tree |" in text
     assert "As of" not in text
     assert "| Project | `demo` |" in text
     assert "| Check result | pass: no findings |" in text
     assert "None: no rule errors and no open design review actions." in text
 
 
-def test_report_dirty_commit_warnings_and_open_actions() -> None:
+def test_report_warnings_and_open_actions() -> None:
     recs = minimal_records()
     _edit(recs, "DR-001", open_actions=["Fictional action: re-run TST-003 on the new board."])
     warning = Diagnostic("R000", Severity.WARNING, "a | warning", None, None)
-    inputs = ReportInputs([warning], ("abc123", True), dt.date(2026, 12, 1), version="9.9.9")
+    inputs = ReportInputs([warning], "abc123", dt.date(2026, 12, 1), version="9.9.9")
     text = _small_report(recs, inputs)
-    assert "the project folder has uncommitted changes" in text
+    assert "| Records tree | `abc123` (git tree id" in text
     assert "| As of | 2026-12-01 |" in text
     assert "generated_by: qms-as-code 9.9.9 (qms report)" in text
     assert "| Check result | pass with warnings: 0 error(s), 1 warning(s) |" in text
