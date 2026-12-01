@@ -9,8 +9,8 @@ time of every commit it moves but keeps the author time, so the change time of a
 jump forward (and its verification does not go stale) just because its commit was replayed. The
 cost is that author time can predate the day a change landed: a change authored before a test
 ran and merged after it is not flagged, and ``git commit --amend`` keeps the original author
-time. A squash merge writes a new commit whose author time is the squash, so it moves every
-squashed record's change time forward.
+time. A squash made with ``git merge --squash`` is a new commit with a new author time, so it
+moves every squashed record's change time forward.
 
 A shallow clone reports the boundary commit for every file, so CI should fetch full history.
 """

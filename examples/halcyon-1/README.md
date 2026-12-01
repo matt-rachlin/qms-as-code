@@ -24,14 +24,16 @@ uv run qms check examples/halcyon-1
 Output from a run on 2026-12-01:
 
 ```
-ok: 40 record(s), no findings
+skipped 1 file(s) that are not records: examples/halcyon-1/README.md
+ok: 44 record(s), no findings
 ```
 
-The staleness rule R007 compares each record's last git commit date with its test result dates
-(`date: 2026-12-01`). Editing a requirement here and committing it on a later day makes that
-requirement stale until a newer result is recorded, which is the rule doing its job.
+The staleness rule R007 compares the author date of each record's last git commit (a UTC day)
+with its test result dates (`date: 2026-12-01`). Editing a user need, requirement or risk
+control here and committing it on a later day makes it stale until a newer result is recorded,
+which is the rule doing its job.
 
-`../halcyon-1-broken/` is the same device with one deliberate error for each rule.
+`../halcyon-1-broken/` is the same device with one deliberate finding for each rule.
 
 ---
 generated_by: Claude Opus 5.5 (claude-opus-5-5)
