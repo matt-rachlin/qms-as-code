@@ -7,20 +7,20 @@ A gap is marked **MISSING**. A reference to a record that does not exist reads `
 | Check | Covered | Total |
 |---|---|---|
 | user needs with a requirement | 3 | 4 |
-| requirements that trace to a user need | 8 | 8 |
-| requirements with a test | 7 | 8 |
-| tests whose latest result passes | 8 | 9 |
+| requirements that trace to a user need | 8 | 9 |
+| requirements with a test | 8 | 9 |
+| tests whose latest result passes | 9 | 10 |
 | hazards with a risk control | 3 | 3 |
 | risk controls that control a hazard | 5 | 5 |
 | risk controls implemented by a requirement | 4 | 5 |
 
-Cells marked MISSING: 6.
+Cells marked MISSING: 7.
 
 ## User needs to requirements to tests to results
 
 | User need | Requirement | Via | Test | Level | Latest result | Outcome |
 |---|---|---|---|---|---|---|
-| UN-001 | REQ-001 |  | TST-001 | system | RES-002 | pass |
+| UN-001 | REQ-001 |  | TST-001 | system | RES-022 | pass |
 | UN-001 | REQ-002 |  | TST-002 | system | RES-003 | pass |
 | UN-001 | REQ-006 | REQ-001 | TST-007 | unit | RES-008 | pass |
 | UN-001 | REQ-006 | REQ-001 | TST-009 | validation | RES-010 | pass |
@@ -30,6 +30,7 @@ Cells marked MISSING: 6.
 | UN-003 | REQ-007 |  | TST-008 | system | RES-009 | pass |
 | UN-003 | REQ-008 |  | **MISSING** |  | **MISSING** |  |
 | UN-004 | **MISSING** |  | **MISSING** |  | **MISSING** |  |
+| **MISSING** | REQ-009 |  | TST-011 | system | RES-021 | pass |
 
 ## Hazards to risk controls to requirements
 

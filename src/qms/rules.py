@@ -1,4 +1,4 @@
-"""The rules the checker enforces, R001 to R011.
+"""The rules the checker enforces, R001 onwards (``RULES`` lists them in order).
 
 Each rule is one function registered with its id, severity and a one-line summary. A rule yields
 ``Finding`` objects; the runner turns them into ``Diagnostic`` objects with the rule's id and
@@ -22,11 +22,15 @@ from qms.models import (
     Hazard,
     Record,
     Requirement,
+    Result,
     RiskControl,
     Soup,
     Test,
     UserNeed,
 )
+
+FUTURE_SLACK = dt.timedelta(days=1)
+"""R012 allows a result dated up to one day after the date of the check (UTC), for time zones."""
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,8 @@ class Context:
     project: Project
     graph: RefGraph
     change_times: ChangeTimes
+    today: dt.date
+    """The date of the check, in UTC."""
 
 
 RuleFn = Callable[[Context], Iterable[Finding]]
@@ -261,13 +267,40 @@ def r011_cycles_and_orphans(ctx: Context) -> Iterator[Finding]:
             )
 
 
+@rule("R012", Severity.ERROR, "no result is dated after the day of the check (one day of slack)")
+def r012_no_future_results(ctx: Context) -> Iterator[Finding]:
+    latest_allowed = ctx.today + FUTURE_SLACK
+    for res in ctx.project.of_type(Result):
+        if res.date > latest_allowed:
+            yield Finding(
+                f"{res.id} is dated {res.date}, more than one day after the date of the check"
+                " (UTC); a result records a run that has happened",
+                res.id,
+            )
+
+
+@rule("R013", Severity.ERROR, "every requirement traces to a user need through derives_from")
+def r013_requirement_reaches_user_need(ctx: Context) -> Iterator[Finding]:
+    chains = ctx.graph.user_need_chains()
+    for req in ctx.project.of_type(Requirement):
+        if not chains.get(req.id):
+            yield Finding(
+                f"{req.id} does not trace to a user need: no chain of derives_from reaches one",
+                req.id,
+            )
+
+
 RULES_BY_ID: dict[str, Rule] = {r.id: r for r in RULES}
 ALL_RULE_IDS: tuple[str, ...] = (LOAD_RULE, *RULES_BY_ID)
 
 
-def check(project: Project, change_times: ChangeTimes | None = None) -> list[Diagnostic]:
-    """Run every rule. Without ``change_times``, R007 sees no changes and reports nothing."""
-    ctx = Context(project, RefGraph.build(project), change_times or FixedChangeTimes())
+def check(
+    project: Project, change_times: ChangeTimes | None = None, today: dt.date | None = None
+) -> list[Diagnostic]:
+    """Run every rule. Without ``change_times``, R007 sees no changes and reports nothing.
+    ``today`` is the date of the check for R012; by default, today's date in UTC."""
+    day = today or dt.datetime.now(dt.UTC).date()
+    ctx = Context(project, RefGraph.build(project), change_times or FixedChangeTimes(), day)
     diags = list(project.load_diagnostics)
     for r in RULES:
         diags.extend(r.run(ctx))

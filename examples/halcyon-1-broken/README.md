@@ -1,6 +1,6 @@
 # Halcyon-1, broken on purpose
 
-A copy of the fictional `halcyon-1` project with exactly one error per rule, R000 to R011.
+A copy of the fictional `halcyon-1` project with exactly one finding per rule, R000 to R013.
 Fictional data; not regulatory advice. The test suite asserts one finding per rule
 (`tests/test_examples.py`).
 
@@ -18,12 +18,14 @@ Fictional data; not regulatory advice. The test suite asserts one finding per ru
 | R009 | `REQ-003` | software class C with no integration-level test |
 | R010 | `SOUP-002` | anomaly list not reviewed |
 | R011 | `SOUP-003` | orphan: nothing references it and it references nothing |
+| R012 | `RES-022` | dated 2099-01-01, after the day of the check |
+| R013 | `REQ-009` | derives from nothing, so it does not trace to a user need |
 
 ```
 uv run qms check examples/halcyon-1-broken
 ```
 
-ends with `12 error(s), 0 warning(s) in 44 record(s)` and exit status 1.
+ends with `14 error(s), 0 warning(s) in 48 record(s)` and exit status 1.
 
 ---
 generated_by: Claude Opus 5.5 (claude-opus-5-5)

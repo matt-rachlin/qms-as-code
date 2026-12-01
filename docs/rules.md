@@ -108,6 +108,19 @@ Each SOUP item has `anomaly_list_reviewed: true`.
 No requirement derives from itself through any chain of `derives_from`. No record is an orphan:
 one that no other record references and that references nothing.
 
+## R012 no result is dated in the future
+
+A result records a run that has happened, so its `date` must not be later than the day of the
+check plus one day of slack (so a result written late in the day in a time zone ahead of UTC
+still passes). The day of the check is today's date in UTC.
+
+## R013 requirements trace to a user need
+
+Each requirement reaches at least one user need by following `derives_from`, directly or
+through other requirements. A requirement that derives from nothing, or only from requirements
+that never reach a user need (for example a cycle), fails. The chain the matrix shows is the
+shortest one (`RefGraph.user_need_chains` in `src/qms/graph.py`).
+
 ## What the checker cannot see
 
 Deleting a SOUP item or a design review leaves no dangling reference, because no other kind

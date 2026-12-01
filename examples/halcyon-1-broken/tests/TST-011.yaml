@@ -1,0 +1,5 @@
+id: TST-011
+text: Rate changes appear in the event log with a timestamp.
+level: system
+verifies: [REQ-009]
+protocol_ref: HS-PROT-011

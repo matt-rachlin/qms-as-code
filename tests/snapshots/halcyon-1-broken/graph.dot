@@ -16,6 +16,7 @@ digraph qms {
   "REQ-006" [shape=box, label="REQ-006"];
   "REQ-007" [shape=box, label="REQ-007"];
   "REQ-008" [shape=box, label="REQ-008"];
+  "REQ-009" [shape=box, label="REQ-009"];
   // hazard
   "HAZ-001" [shape=octagon, label="HAZ-001"];
   "HAZ-002" [shape=octagon, label="HAZ-002"];
@@ -36,6 +37,7 @@ digraph qms {
   "TST-008" [shape=parallelogram, label="TST-008"];
   "TST-009" [shape=parallelogram, label="TST-009"];
   "TST-010" [shape=parallelogram, label="TST-010"];
+  "TST-011" [shape=parallelogram, label="TST-011"];
   // result
   "RES-001" [shape=note, color=red, label="RES-001\nfail"];
   "RES-002" [shape=note, label="RES-002\npass"];
@@ -47,6 +49,8 @@ digraph qms {
   "RES-009" [shape=note, label="RES-009\npass"];
   "RES-010" [shape=note, label="RES-010\npass"];
   "RES-020" [shape=note, label="RES-020\npass"];
+  "RES-021" [shape=note, label="RES-021\npass"];
+  "RES-022" [shape=note, label="RES-022\npass"];
   // soup
   "SOUP-001" [shape=component, label="SOUP-001"];
   "SOUP-002" [shape=component, label="SOUP-002"];
@@ -103,6 +107,8 @@ digraph qms {
   "RES-009" -> "TST-008" [label="test"];
   "RES-010" -> "TST-009" [label="test"];
   "RES-020" -> "TST-010" [label="test"];
+  "RES-021" -> "TST-011" [label="test"];
+  "RES-022" -> "TST-001" [label="test"];
   "SOUP-001" -> "HAZ-001" [label="hazards"];
   "SOUP-001" -> "HAZ-003" [label="hazards"];
   "SOUP-002" -> "HAZ-002" [label="hazards"];
@@ -118,4 +124,5 @@ digraph qms {
   "TST-008" -> "REQ-007" [label="verifies"];
   "TST-009" -> "REQ-006" [label="verifies"];
   "TST-010" -> "RC-002" [label="verifies"];
+  "TST-011" -> "REQ-009" [label="verifies"];
 }

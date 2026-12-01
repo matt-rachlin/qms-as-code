@@ -1,0 +1,4 @@
+id: REQ-009
+text: The pump logs every rate change with a timestamp.
+kind: functional
+derives_from: []

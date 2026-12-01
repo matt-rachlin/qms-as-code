@@ -17,7 +17,14 @@ from qms.changetimes import (
     change_times_from_source,
 )
 from qms.loader import Config, load_config, load_project
-from tests.support import EXAMPLES, minimal_records, rules_fired, run_dir, write_records
+from tests.support import (
+    EXAMPLES,
+    broken_summary,
+    minimal_records,
+    rules_fired,
+    run_dir,
+    write_records,
+)
 from tests.test_changetimes import git
 
 runner = CliRunner()
@@ -117,4 +124,7 @@ def test_off_source_disables_r007(tmp_path: Path) -> None:
     off = runner.invoke(cli.app, ["check", str(root)])
     assert off.exit_code == 1
     assert " R007 " not in off.output
-    assert off.output.strip().endswith("11 error(s), 0 warning(s) in 44 record(s)")
+    errors, warnings, records = broken_summary(skip_rules=["R007"])
+    assert off.output.strip().endswith(
+        f"{errors} error(s), {warnings} warning(s) in {records} record(s)"
+    )

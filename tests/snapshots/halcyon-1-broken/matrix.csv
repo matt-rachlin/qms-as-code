@@ -1,5 +1,5 @@
 trace,user_need,requirement,via,test,level,result,outcome,hazard,initial_risk,risk_control,residual_risk
-design,UN-001,REQ-001,,TST-001,system,RES-002,pass,,,,
+design,UN-001,REQ-001,,TST-001,system,RES-022,pass,,,,
 design,UN-001,REQ-002,,TST-002,system,RES-003,pass,,,,
 design,UN-001,REQ-006,REQ-001,TST-007,unit,RES-008,pass,,,,
 design,UN-001,REQ-006,REQ-001,TST-009,validation,RES-010,pass,,,,
@@ -9,6 +9,7 @@ design,UN-003,REQ-005,,TST-006,system,RES-007,fail,,,,
 design,UN-003,REQ-007,,TST-008,system,RES-009,pass,,,,
 design,UN-003,REQ-008,,MISSING,,MISSING,,,,,
 design,UN-004,MISSING,,MISSING,,MISSING,,,,,
+design,MISSING,REQ-009,,TST-011,system,RES-021,pass,,,,
 risk,,REQ-003,,,,,,HAZ-001,12,RC-001,4
 risk,,REQ-004,,,,,,HAZ-001,12,RC-002,4
 risk,,REQ-006,,,,,,HAZ-002,15,RC-003,10

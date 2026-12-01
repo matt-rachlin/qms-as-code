@@ -21,7 +21,7 @@ from typer.testing import CliRunner
 
 from qms import cli
 from qms.changetimes import GitChangeTimes, is_shallow, records_tree
-from tests.support import EXAMPLES, ROOT, minimal_records, write_records
+from tests.support import EXAMPLES, ROOT, broken_summary, minimal_records, write_records
 from tests.test_changetimes import git
 
 runner = CliRunner()
@@ -98,7 +98,8 @@ def test_report_uses_the_staleness_source(tmp_path: Path) -> None:
     (root / "qms.toml").write_text(toml + '\n[staleness]\nsource = "off"\n', encoding="utf-8")
     text = runner.invoke(cli.app, ["report", str(root)]).stdout
     assert "| Staleness source (R007) | off |" in text
-    assert "| Check result | FAIL: 11 error(s), 0 warning(s) |" in text
+    errors, warnings, _ = broken_summary(skip_rules=["R007"])
+    assert f"| Check result | FAIL: {errors} error(s), {warnings} warning(s) |" in text
 
 
 # --- records_tree and shallow clones -------------------------------------------------------

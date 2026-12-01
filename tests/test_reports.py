@@ -29,8 +29,8 @@ from qms.matrix import MISSING, build_matrix, render_csv, render_markdown, user_
 from qms.models import Requirement
 from qms.report import ReportInputs, render_report
 from qms.risk import assess, render_risk
-from qms.rules import check
-from tests.support import EXAMPLES, ROOT, Records, minimal_records, project_from
+from qms.rules import ALL_RULE_IDS, check
+from tests.support import EXAMPLES, ROOT, Records, broken_summary, minimal_records, project_from
 
 SNAPSHOTS = ROOT / "tests" / "snapshots"
 FAKE_TREE = "0123456789abcdef0123456789abcdef01234567"
@@ -83,12 +83,15 @@ def test_broken_matrix_marks_every_gap() -> None:
     assert "| HAZ-003 | 6 | RC-005 | 6 | **MISSING** |" in md
     # TST-006: latest result fails.
     assert "| UN-003 | REQ-005 |  | TST-006 | system | RES-007 | fail |" in md
-    assert matrix.gaps == 6
-    assert "Cells marked MISSING: 6." in md
+    # REQ-009: derives from nothing (R013).
+    assert "| **MISSING** | REQ-009 |  | TST-011 | system | RES-021 | pass |" in md
+    assert matrix.gaps == 7
+    assert "Cells marked MISSING: 7." in md
     covered = {c.check: (c.covered, c.total) for c in matrix.coverage}
     assert covered["user needs with a requirement"] == (3, 4)
-    assert covered["requirements with a test"] == (7, 8)
-    assert covered["tests whose latest result passes"] == (8, 9)
+    assert covered["requirements that trace to a user need"] == (8, 9)
+    assert covered["requirements with a test"] == (8, 9)
+    assert covered["tests whose latest result passes"] == (9, 10)
     assert covered["risk controls implemented by a requirement"] == (4, 5)
 
 
@@ -129,9 +132,10 @@ def test_valid_example_has_no_gaps() -> None:
 
 def test_broken_report_lists_open_items() -> None:
     text = _report(load_project(EXAMPLES / "halcyon-1-broken"))
-    assert "| Check result | FAIL: 12 error(s), 0 warning(s) |" in text
-    for n in range(12):
-        assert f"| R{n:03d} | " in text
+    errors, warnings, _ = broken_summary()
+    assert f"| Check result | FAIL: {errors} error(s), {warnings} warning(s) |" in text
+    for rule in ALL_RULE_IDS:
+        assert f"| {rule} | " in text
     assert "| SOUP-002 | fictional-crc | 1.0.4 | **no** | HAZ-002 |" in text
     assert "**above threshold, NOT JUSTIFIED**" in text
 

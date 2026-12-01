@@ -14,9 +14,17 @@ from qms.diagnostics import Diagnostic, Severity
 from qms.loader import load_project
 from qms.models import Kind
 from qms.output import format_github, format_text
-from qms.rules import check
+from qms.rules import ALL_RULE_IDS, check
 from qms.scaffold import new_record, next_id, target_dir
-from tests.support import EXAMPLES, FIXTURE_CHANGED, MINIMAL, minimal_records
+from tests.support import (
+    BROKEN,
+    EXAMPLES,
+    FIXTURE_CHANGED,
+    MINIMAL,
+    broken_summary,
+    minimal_records,
+    rule_ids,
+)
 
 runner = CliRunner()
 
@@ -36,32 +44,39 @@ def test_check_example_passes() -> None:
 
 
 def test_check_broken_example_fails_with_text() -> None:
-    result = runner.invoke(cli.app, ["check", str(EXAMPLES / "halcyon-1-broken")])
+    result = runner.invoke(cli.app, ["check", str(BROKEN)])
     assert result.exit_code == 1
-    for n in range(12):
-        assert f" R{n:03d} error: " in result.output
-    assert result.output.strip().endswith("12 error(s), 0 warning(s) in 44 record(s)")
+    for rule in rule_ids(Severity.ERROR):
+        assert f" {rule} error: " in result.output
+    for rule in rule_ids(Severity.WARNING):
+        assert f" {rule} warning: " in result.output
+    errors, warnings, records = broken_summary()
+    assert result.output.strip().endswith(
+        f"{errors} error(s), {warnings} warning(s) in {records} record(s)"
+    )
 
 
 def test_check_json() -> None:
-    result = runner.invoke(cli.app, ["check", "-f", "json", str(EXAMPLES / "halcyon-1-broken")])
+    result = runner.invoke(cli.app, ["check", "-f", "json", str(BROKEN)])
     assert result.exit_code == 1
     payload = json.loads(result.output)
-    assert payload["errors"] == 12
-    assert payload["records"] == 44
-    assert {d["rule"] for d in payload["diagnostics"]} == {f"R{n:03d}" for n in range(12)}
+    errors, warnings, records = broken_summary()
+    assert (payload["errors"], payload["warnings"], payload["records"]) == (
+        errors,
+        warnings,
+        records,
+    )
+    assert {d["rule"] for d in payload["diagnostics"]} == set(ALL_RULE_IDS)
     assert all(
         set(d) == {"rule", "severity", "record", "path", "message"} for d in payload["diagnostics"]
     )
 
 
 def test_check_github() -> None:
-    result = runner.invoke(
-        cli.app, ["check", "--format", "github", str(EXAMPLES / "halcyon-1-broken")]
-    )
+    result = runner.invoke(cli.app, ["check", "--format", "github", str(BROKEN)])
     assert result.exit_code == 1
     lines = result.output.strip().splitlines()
-    assert sum(line.startswith("::error file=") for line in lines) == 12
+    assert sum(line.startswith("::error file=") for line in lines) == broken_summary()[0]
     assert "title=qms R004::REQ-008 has no test verifying it" in result.output
 
 

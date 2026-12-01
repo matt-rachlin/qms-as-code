@@ -25,7 +25,7 @@ def test_minimal_fixture_on_disk_passes() -> None:
 
 
 def test_rule_registry_is_complete_and_ordered() -> None:
-    assert [r.id for r in RULES] == [f"R{n:03d}" for n in range(1, 12)]
+    assert [r.id for r in RULES] == [f"R{n:03d}" for n in range(1, len(RULES) + 1)]
     assert ALL_RULE_IDS[0] == "R000"
     assert all(r.summary for r in RULES)
 
@@ -326,6 +326,62 @@ def test_r011_orphan() -> None:
     assert "orphan" in diags[0].message
 
 
+# --- R012 -----------------------------------------------------------------------------------
+
+DAY = dt.date(2026, 6, 10)
+
+
+def test_r012_result_dated_after_tomorrow() -> None:
+    recs = minimal_records()
+    recs["RES-003"]["date"] = DAY + dt.timedelta(days=2)
+    diags = run(recs, today=DAY)
+    assert rules_fired(diags) == {"R012"}
+    assert diags[0].record_id == "RES-003"
+    assert "2026-06-12" in diags[0].message
+
+
+def test_r012_one_day_of_slack() -> None:
+    recs = minimal_records()
+    recs["RES-003"]["date"] = DAY + dt.timedelta(days=1)
+    assert run(recs, today=DAY) == []
+
+
+def test_r012_default_today_is_the_utc_date() -> None:
+    from qms.changetimes import FixedChangeTimes
+    from qms.rules import check
+    from tests.support import project_from
+
+    recs = minimal_records()
+    recs["RES-003"]["date"] = dt.datetime.now(dt.UTC).date() + dt.timedelta(days=2)
+    assert rules_fired(check(project_from(recs), FixedChangeTimes())) == {"R012"}
+
+
+# --- R013 -----------------------------------------------------------------------------------
+
+
+def test_r013_requirement_with_no_parent() -> None:
+    recs = minimal_records()
+    recs["REQ-001"]["derives_from"] = []
+    diags = run(recs)
+    assert rules_fired(diags) == {"R013"}
+    assert diags[0].record_id == "REQ-001"
+
+
+def test_r013_requirement_chain_that_never_reaches_a_user_need() -> None:
+    recs = minimal_records()
+    recs["REQ-001"]["derives_from"] = ["REQ-002"]
+    recs["REQ-002"]["derives_from"] = ["REQ-001"]
+    diags = run(recs)
+    assert rules_fired(diags) == {"R011", "R013", "R003"}
+    assert sorted(d.record_id or "" for d in diags if d.rule == "R013") == ["REQ-001", "REQ-002"]
+
+
+def test_r013_derived_requirement_reaches_through_its_parent() -> None:
+    recs = minimal_records()
+    recs["REQ-002"]["derives_from"] = ["REQ-001"]
+    assert run(recs) == []
+
+
 # --- coverage of the fixture matrix --------------------------------------------------------
 
 FAILING_FIXTURES: dict[str, list[str]] = {
@@ -345,6 +401,11 @@ FAILING_FIXTURES: dict[str, list[str]] = {
     "R009": ["test_r009_class_c_needs_integration_test"],
     "R010": ["test_r010_soup_not_reviewed"],
     "R011": ["test_r011_derivation_cycle", "test_r011_orphan"],
+    "R012": ["test_r012_result_dated_after_tomorrow"],
+    "R013": [
+        "test_r013_requirement_with_no_parent",
+        "test_r013_requirement_chain_that_never_reaches_a_user_need",
+    ],
 }
 
 
