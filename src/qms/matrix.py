@@ -71,22 +71,10 @@ def user_need_roots(graph: RefGraph, req: Requirement) -> dict[str, tuple[str, .
     """The user needs ``req`` traces to, each with the requirement chain in between (top down).
 
     Where a user need is reached along more than one chain, the shortest is kept, and among
-    equally short chains the first in sort order. Cycles are cut.
+    equally short chains the first in sort order. Cycles are cut. See
+    :meth:`RefGraph.user_need_chains`.
     """
-    best: dict[str, tuple[str, ...]] = {}
-
-    def walk(current: Requirement, via: tuple[str, ...], seen: frozenset[str]) -> None:
-        for parent_id in sorted(set(current.derives_from)):
-            parent = graph.records.get(parent_id)
-            if isinstance(parent, UserNeed):
-                old = best.get(parent_id)
-                if old is None or (len(via), via) < (len(old), old):
-                    best[parent_id] = via
-            elif isinstance(parent, Requirement) and parent_id not in seen:
-                walk(parent, (parent_id, *via), seen | {parent_id})
-
-    walk(req, (), frozenset({req.id}))
-    return dict(sorted(best.items()))
+    return dict(sorted(graph.user_need_chains().get(req.id, {}).items()))
 
 
 def _test_rows(graph: RefGraph, un: str, req: Requirement, via: str) -> list[DesignRow]:
