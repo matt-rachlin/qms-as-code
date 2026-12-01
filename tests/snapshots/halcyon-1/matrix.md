@@ -13,6 +13,7 @@ A gap is marked **MISSING**. A reference to a record that does not exist reads `
 | hazards with a risk control | 3 | 3 |
 | risk controls that control a hazard | 4 | 4 |
 | risk controls implemented by a requirement | 4 | 4 |
+| risk controls verified, directly or through a requirement | 4 | 4 |
 
 Cells marked MISSING: 0.
 

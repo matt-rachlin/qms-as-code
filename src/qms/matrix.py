@@ -186,6 +186,11 @@ def coverage(project: Project, graph: RefGraph) -> list[Coverage]:
             sum(resolves(rc.implemented_by, Requirement) for rc in rcs),
             len(rcs),
         ),
+        Coverage(
+            "risk controls verified, directly or through a requirement",
+            sum(bool(graph.verification(rc)) for rc in rcs),
+            len(rcs),
+        ),
     ]
 
 

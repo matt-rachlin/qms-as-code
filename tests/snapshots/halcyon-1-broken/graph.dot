@@ -27,6 +27,7 @@ digraph qms {
   "RC-003" [shape=hexagon, label="RC-003"];
   "RC-004" [shape=hexagon, label="RC-004"];
   "RC-005" [shape=hexagon, label="RC-005"];
+  "RC-006" [shape=hexagon, label="RC-006"];
   // test
   "TST-001" [shape=parallelogram, label="TST-001"];
   "TST-002" [shape=parallelogram, label="TST-002"];
@@ -82,6 +83,7 @@ digraph qms {
   "DR-002" -> "RC-004" [label="items_reviewed"];
   "HAZ-001" -> "RC-001" [label="controls"];
   "HAZ-001" -> "RC-002" [label="controls"];
+  "HAZ-001" -> "RC-006" [label="controls"];
   "HAZ-002" -> "RC-003" [label="controls"];
   "HAZ-003" -> "RC-004" [label="controls"];
   "HAZ-003" -> "RC-005" [label="controls"];
@@ -89,6 +91,7 @@ digraph qms {
   "RC-002" -> "REQ-004" [label="implemented_by"];
   "RC-003" -> "REQ-006" [label="implemented_by"];
   "RC-004" -> "REQ-007" [label="implemented_by"];
+  "RC-006" -> "REQ-008" [label="implemented_by"];
   "REQ-001" -> "UN-001" [label="derives_from"];
   "REQ-002" -> "UN-001" [label="derives_from"];
   "REQ-003" -> "UN-002" [label="derives_from"];
@@ -121,6 +124,7 @@ digraph qms {
   "TST-007" -> "RC-003" [label="verifies"];
   "TST-007" -> "REQ-006" [label="verifies"];
   "TST-008" -> "RC-004" [label="verifies"];
+  "TST-008" -> "RC-005" [label="verifies"];
   "TST-008" -> "REQ-007" [label="verifies"];
   "TST-009" -> "REQ-006" [label="verifies"];
   "TST-010" -> "RC-002" [label="verifies"];

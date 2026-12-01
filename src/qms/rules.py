@@ -82,7 +82,7 @@ def rule(rule_id: str, severity: Severity, summary: str) -> Callable[[RuleFn], R
 
 
 def _tests_verifying(ctx: Context, record_id: str) -> list[Test]:
-    return [t for t in ctx.graph.referrers(record_id, "verifies") if isinstance(t, Test)]
+    return ctx.graph.tests_verifying(record_id)
 
 
 def _resolved[R: Record](ctx: Context, ids: Iterable[str], model: type[R]) -> list[R]:
@@ -170,7 +170,7 @@ def r006_latest_result_passes(ctx: Context) -> Iterator[Finding]:
     "R007",
     Severity.ERROR,
     "a requirement or control whose verifying tests' latest results all predate its last change"
-    " is stale",
+    " is stale (a control counts the tests of the requirements that implement it)",
 )
 def r007_stale_verification(ctx: Context) -> Iterator[Finding]:
     targets: list[Record] = [
@@ -180,7 +180,7 @@ def r007_stale_verification(ctx: Context) -> Iterator[Finding]:
     paths = ctx.project.paths
     for rec in targets:
         latest = []
-        for test in _tests_verifying(ctx, rec.id):
+        for test in ctx.graph.verification(rec):
             res = ctx.graph.latest_result(test.id)
             if res is not None:
                 latest.append((test.id, res.date))
@@ -287,6 +287,22 @@ def r013_requirement_reaches_user_need(ctx: Context) -> Iterator[Finding]:
             yield Finding(
                 f"{req.id} does not trace to a user need: no chain of derives_from reaches one",
                 req.id,
+            )
+
+
+@rule(
+    "R014",
+    Severity.ERROR,
+    "every risk control is verified by a test, directly or through a requirement that implements"
+    " it",
+)
+def r014_risk_control_verified(ctx: Context) -> Iterator[Finding]:
+    for rc in ctx.project.of_type(RiskControl):
+        if not ctx.graph.verification(rc):
+            yield Finding(
+                f"{rc.id} is not verified: no test verifies it and no requirement that"
+                " implements it has a test",
+                rc.id,
             )
 
 

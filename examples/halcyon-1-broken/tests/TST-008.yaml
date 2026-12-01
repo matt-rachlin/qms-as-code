@@ -1,5 +1,5 @@
 id: TST-008
 text: Low-battery alarm lead time before shutdown.
 level: system
-verifies: [REQ-007, RC-004]
+verifies: [REQ-007, RC-004, RC-005]
 protocol_ref: HS-PROT-008

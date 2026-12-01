@@ -75,7 +75,10 @@ on the same day) has outcome `pass`.
 ## R007 verification is not stale
 
 For each requirement and risk control that has test results: if the latest result of every test
-that verifies it is dated before the day the record last changed, it is stale. The change time is
+that verifies it is dated before the day the record last changed, it is stale. A risk control's
+tests are the ones that verify it directly and the ones that verify a requirement implementing
+it (the same set R014 uses), so a changed control goes stale even when it is verified only
+through its requirement. Days are UTC days. The change time is
 set by `[staleness] source` in `qms.toml`:
 
 | `source` | Change time used |
@@ -120,6 +123,12 @@ Each requirement reaches at least one user need by following `derives_from`, dir
 through other requirements. A requirement that derives from nothing, or only from requirements
 that never reach a user need (for example a cycle), fails. The chain the matrix shows is the
 shortest one (`RefGraph.user_need_chains` in `src/qms/graph.py`).
+
+## R014 risk controls are verified
+
+Each risk control is verified by at least one test: a test that names it in `verifies`, or a
+test of a requirement listed in its `implemented_by`. A control that nothing verifies, directly
+or through its requirement, fails.
 
 ## What the checker cannot see
 

@@ -3,4 +3,4 @@ hazardous_situation: A downstream occlusion goes undetected while the pump runs.
 harm: Under-infusion of a time-critical medication.
 severity: 4
 probability: 3
-controls: [RC-001, RC-002]
+controls: [RC-001, RC-002, RC-006]

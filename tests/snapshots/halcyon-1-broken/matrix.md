@@ -11,8 +11,9 @@ A gap is marked **MISSING**. A reference to a record that does not exist reads `
 | requirements with a test | 8 | 9 |
 | tests whose latest result passes | 9 | 10 |
 | hazards with a risk control | 3 | 3 |
-| risk controls that control a hazard | 5 | 5 |
-| risk controls implemented by a requirement | 4 | 5 |
+| risk controls that control a hazard | 6 | 6 |
+| risk controls implemented by a requirement | 5 | 6 |
+| risk controls verified, directly or through a requirement | 5 | 6 |
 
 Cells marked MISSING: 7.
 
@@ -38,6 +39,7 @@ Cells marked MISSING: 7.
 |---|---|---|---|---|
 | HAZ-001 | 12 | RC-001 | 4 | REQ-003 |
 | HAZ-001 | 12 | RC-002 | 4 | REQ-004 |
+| HAZ-001 | 12 | RC-006 | 8 | REQ-008 |
 | HAZ-002 | 15 | RC-003 | 10 | REQ-006 |
 | HAZ-003 | 6 | RC-004 | 6 | REQ-007 |
 | HAZ-003 | 6 | RC-005 | 6 | **MISSING** |

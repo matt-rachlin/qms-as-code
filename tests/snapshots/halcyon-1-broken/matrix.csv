@@ -12,6 +12,7 @@ design,UN-004,MISSING,,MISSING,,MISSING,,,,,
 design,MISSING,REQ-009,,TST-011,system,RES-021,pass,,,,
 risk,,REQ-003,,,,,,HAZ-001,12,RC-001,4
 risk,,REQ-004,,,,,,HAZ-001,12,RC-002,4
+risk,,REQ-008,,,,,,HAZ-001,12,RC-006,8
 risk,,REQ-006,,,,,,HAZ-002,15,RC-003,10
 risk,,REQ-007,,,,,,HAZ-003,6,RC-004,6
 risk,,MISSING,,,,,,HAZ-003,6,RC-005,6

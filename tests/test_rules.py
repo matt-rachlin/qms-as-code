@@ -210,6 +210,15 @@ def test_r007_control_changed_after_its_results() -> None:
     assert [d.record_id for d in diags] == ["RC-001"]
 
 
+def test_r007_control_verified_through_its_requirement_goes_stale() -> None:
+    recs = minimal_records()
+    recs["TST-002"]["verifies"] = ["REQ-002"]  # RC-001 is now verified only through REQ-002
+    assert run(recs) == []
+    diags = run(recs, changes={"RC-001": dt.datetime(2026, 7, 1, tzinfo=dt.UTC)})
+    assert [(d.rule, d.record_id) for d in diags] == [("R007", "RC-001")]
+    assert "TST-002 on 2026-06-02" in diags[0].message
+
+
 def test_r007_one_fresh_result_is_enough() -> None:
     recs = minimal_records()
     recs["RES-003"]["date"] = dt.date(2026, 7, 2)
@@ -382,6 +391,39 @@ def test_r013_derived_requirement_reaches_through_its_parent() -> None:
     assert run(recs) == []
 
 
+# --- R014 -----------------------------------------------------------------------------------
+
+
+def test_r014_control_verified_through_its_requirement() -> None:
+    recs = minimal_records()
+    recs["TST-002"]["verifies"] = ["REQ-002"]
+    assert run(recs) == []
+
+
+def test_r014_control_with_no_verification() -> None:
+    recs = minimal_records()
+    recs["TST-002"]["verifies"] = ["REQ-002"]
+    recs["REQ-003"] = {
+        "id": "REQ-003",
+        "text": "Untested",
+        "kind": "safety",
+        "derives_from": ["UN-001"],
+    }
+    recs["RC-001"]["implemented_by"] = ["REQ-003"]
+    diags = run(recs)
+    assert rules_fired(diags) == {"R004", "R014"}
+    [r014] = [d for d in diags if d.rule == "R014"]
+    assert r014.record_id == "RC-001"
+
+
+def test_r014_unimplemented_control_needs_its_own_test() -> None:
+    recs = minimal_records()
+    recs["RC-001"]["implemented_by"] = []
+    assert rules_fired(run(recs)) == {"R005"}  # TST-002 verifies RC-001 directly
+    recs["TST-002"]["verifies"] = ["REQ-002"]
+    assert rules_fired(run(recs)) == {"R005", "R014"}
+
+
 # --- coverage of the fixture matrix --------------------------------------------------------
 
 FAILING_FIXTURES: dict[str, list[str]] = {
@@ -396,7 +438,10 @@ FAILING_FIXTURES: dict[str, list[str]] = {
         "test_r005_control_without_hazard",
     ],
     "R006": ["test_r006_latest_result_fails", "test_r006_test_without_result"],
-    "R007": ["test_r007_requirement_changed_after_its_results"],
+    "R007": [
+        "test_r007_requirement_changed_after_its_results",
+        "test_r007_control_verified_through_its_requirement_goes_stale",
+    ],
     "R008": ["test_r008_residual_above_initial"],
     "R009": ["test_r009_class_c_needs_integration_test"],
     "R010": ["test_r010_soup_not_reviewed"],
@@ -406,6 +451,7 @@ FAILING_FIXTURES: dict[str, list[str]] = {
         "test_r013_requirement_with_no_parent",
         "test_r013_requirement_chain_that_never_reaches_a_user_need",
     ],
+    "R014": ["test_r014_control_with_no_verification"],
 }
 
 

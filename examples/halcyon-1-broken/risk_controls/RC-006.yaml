@@ -1,0 +1,6 @@
+id: RC-006
+text: A wipe-resistant housing keeps the occlusion sensor sealed.
+kind: inherent
+implemented_by: [REQ-008]
+residual_severity: 4
+residual_probability: 2

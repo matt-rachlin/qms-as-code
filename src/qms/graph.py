@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from qms.loader import Project
-from qms.models import Kind, Record, Requirement, Result, UserNeed, id_number
+from qms.models import Kind, Record, Requirement, Result, RiskControl, Test, UserNeed, id_number
 
 Chains = dict[str, dict[str, tuple[str, ...]]]
 
@@ -57,6 +57,24 @@ class RefGraph:
             if field_name is None or e.field == field_name
         }
         return [self.records[i] for i in sorted(ids) if i in self.records]
+
+    def tests_verifying(self, record_id: str) -> list[Test]:
+        """Tests that name ``record_id`` in ``verifies``, in id order."""
+        return [t for t in self.referrers(record_id, "verifies") if isinstance(t, Test)]
+
+    def verification(self, rec: Record) -> list[Test]:
+        """The tests that verify ``rec``, in id order.
+
+        For a risk control: the tests that verify it directly and the tests of every requirement
+        that implements it, since a control is verified when the requirement implementing it is.
+        For any other record: the tests that name it in ``verifies``.
+        """
+        tests = {t.id: t for t in self.tests_verifying(rec.id)}
+        if isinstance(rec, RiskControl):
+            for req_id in rec.implemented_by:
+                if isinstance(self.records.get(req_id), Requirement):
+                    tests.update((t.id, t) for t in self.tests_verifying(req_id))
+        return [tests[i] for i in sorted(tests)]
 
     def results_for(self, test_id: str) -> list[Result]:
         """Results of one test, oldest first (date, then id number)."""

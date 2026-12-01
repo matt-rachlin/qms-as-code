@@ -92,7 +92,10 @@ def test_broken_matrix_marks_every_gap() -> None:
     assert covered["requirements that trace to a user need"] == (8, 9)
     assert covered["requirements with a test"] == (8, 9)
     assert covered["tests whose latest result passes"] == (9, 10)
-    assert covered["risk controls implemented by a requirement"] == (4, 5)
+    assert covered["risk controls implemented by a requirement"] == (5, 6)
+    assert covered["risk controls verified, directly or through a requirement"] == (5, 6)
+    # RC-006: implemented by REQ-008, which has no test, and verified by nothing (R014).
+    assert "| HAZ-001 | 12 | RC-006 | 8 | REQ-008 |" in md
 
 
 def test_broken_matrix_csv_marks_gaps() -> None:
