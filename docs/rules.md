@@ -4,7 +4,8 @@ generated_by: Claude Opus 5.5 (claude-opus-5-5)
 # Rules
 
 `qms check` runs every rule below over a project folder and exits 1 if any finding has severity
-`error`. All rules are `error` today. The rules check the structure of the records; passing them
+`error` (or, with `--strict`, any finding at all), and 2 if it cannot run (a usage error or an
+internal error). Every rule is an `error` except R016, a `warning`. The rules check the structure of the records; passing them
 is not evidence of regulatory compliance, and this is not regulatory advice.
 
 Each rule is one function in `src/qms/rules.py`, registered with its id, severity and summary.
@@ -136,6 +137,15 @@ Each user need is named in the `verifies` of at least one test whose `level` is 
 Only a validation-level test may verify a user need at all (R002 reports any other level).
 Verification of the requirements that derive from a need does not count: validation asks
 whether the need is met, which a requirement test does not show.
+
+## R016 no placeholders are left (warning)
+
+`qms new` writes `TODO ...` into every text field it cannot fill. A text field, or an item of a
+list of text, that still starts with the word `TODO` (upper case, as a whole word) is reported
+as a warning. Warnings do not change the exit status of `qms check` unless `--strict` is given;
+with `--strict`, any warning exits 1. A record written by `qms new` and left as it is also fails
+at least one error rule (for example a requirement that derives from nothing fails R013, and a
+result's `test: TST-000` fails R002).
 
 ## What the checker cannot see
 

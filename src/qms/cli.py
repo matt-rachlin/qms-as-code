@@ -124,8 +124,11 @@ def main(
 def check(
     path: Annotated[Path, typer.Argument(help="Project folder (holds qms.toml).")] = Path(),
     fmt: Annotated[Format, typer.Option("--format", "-f", help="Output format.")] = Format.TEXT,
+    strict: Annotated[
+        bool, typer.Option("--strict", metavar="", help="Fail on warnings as well as errors.")
+    ] = False,
 ) -> None:
-    """Run every rule. Exit 1 if any error is found, 2 if qms itself fails."""
+    """Run every rule. Exit 1 on any error (or any warning with --strict), 2 if qms fails."""
     with _internal_errors(fmt):
         project = _load(path)
         times = change_times_for(path, project.config.staleness_source)
@@ -135,7 +138,7 @@ def check(
             typer.echo(f"warning: {SHALLOW_WARNING}", err=True)
         diags = run_check(project, times)
         typer.echo(render(fmt, diags, len(project.entries), project.skipped))
-    if has_errors(diags):
+    if has_errors(diags) or (strict and diags):
         raise typer.Exit(1)
 
 

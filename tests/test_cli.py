@@ -169,7 +169,7 @@ def test_new_record_makes_project_fail_until_filled(tmp_path: Path) -> None:
     root = tmp_path / "p"
     new_record(root, Kind.USER_NEED)
     diags = check(load_project(root), FixedChangeTimes(default=FIXTURE_CHANGED))
-    assert {d.rule for d in diags} == {"R003", "R011", "R015"}
+    assert {d.rule for d in diags} == {"R003", "R011", "R015", "R016"}
     assert minimal_records()  # fixture itself untouched
 
 
@@ -235,3 +235,42 @@ def test_version_is_a_plain_flag_in_help() -> None:
     result = runner.invoke(cli.app, ["--help"], env={"COLUMNS": "100"})
     line = next(ln for ln in result.output.splitlines() if "--version" in ln)
     assert "<bool>" not in line
+
+
+# --- placeholders and --strict ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("kind", list(Kind))
+def test_new_record_placeholders_are_flagged(tmp_path: Path, kind: Kind) -> None:
+    root = tmp_path / "p"
+    shutil.copytree(MINIMAL, root)
+    path = new_record(root, kind, today=dt.date(2026, 12, 1))
+    diags = check(load_project(root), FixedChangeTimes(default=FIXTURE_CHANGED))
+    flagged = {d.record_id for d in diags if d.rule == "R016"}
+    assert path.stem in flagged
+
+
+@pytest.fixture
+def warning_only(tmp_path: Path) -> Path:
+    root = tmp_path / "p"
+    shutil.copytree(MINIMAL, root)
+    un = root / "user_needs" / "UN-001.yaml"
+    un.write_text(
+        un.read_text(encoding="utf-8").replace("source: Fictional", "source: TODO Fictional"),
+        encoding="utf-8",
+    )
+    return root
+
+
+def test_warnings_pass_without_strict(warning_only: Path, fixed_clock: None) -> None:
+    result = runner.invoke(cli.app, ["check", str(warning_only)])
+    assert result.exit_code == 0, result.output
+    assert " R016 warning: UN-001.source " in result.output
+    assert "0 error(s), 1 warning(s)" in result.output
+
+
+def test_strict_fails_on_warnings(warning_only: Path, fixed_clock: None) -> None:
+    result = runner.invoke(cli.app, ["check", "--strict", str(warning_only)])
+    assert result.exit_code == 1
+    clean = runner.invoke(cli.app, ["check", "--strict", str(MINIMAL)])
+    assert clean.exit_code == 0, clean.output

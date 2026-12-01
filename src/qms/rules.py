@@ -8,6 +8,7 @@ severity and the record's file path. Problems found while loading are rule R000.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
@@ -29,6 +30,9 @@ from qms.models import (
     Test,
     UserNeed,
 )
+
+PLACEHOLDER_RE = re.compile(r"^TODO\b")
+"""R016: a text value that starts with the word TODO, as ``qms new`` writes them."""
 
 FUTURE_SLACK = dt.timedelta(days=1)
 """R012 allows a result dated up to one day after the date of the check (UTC), for time zones."""
@@ -323,6 +327,23 @@ def r015_user_need_validated(ctx: Context) -> Iterator[Finding]:
     for un in ctx.project.of_type(UserNeed):
         if not any(t.level == "validation" for t in _tests_verifying(ctx, un.id)):
             yield Finding(f"{un.id} has no validation-level test that names it in verifies", un.id)
+
+
+def _placeholders(rec: Record) -> Iterator[tuple[str, str]]:
+    for name in type(rec).model_fields:
+        value = getattr(rec, name)
+        for item in value if isinstance(value, list) else [value]:
+            if isinstance(item, str) and PLACEHOLDER_RE.match(item):
+                yield name, item
+
+
+@rule("R016", Severity.WARNING, "no field still holds a TODO placeholder from qms new")
+def r016_no_placeholders(ctx: Context) -> Iterator[Finding]:
+    for path, rec in ctx.project.entries:
+        for name, value in _placeholders(rec):
+            yield Finding(
+                f"{rec.id}.{name} is still a placeholder ({value!r}); fill it in", rec.id, path
+            )
 
 
 RULES_BY_ID: dict[str, Rule] = {r.id: r for r in RULES}

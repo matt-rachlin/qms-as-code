@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from qms.diagnostics import Severity
 from qms.loader import Config
 from qms.rules import ALL_RULE_IDS, RULES, RULES_BY_ID
 from tests.support import MINIMAL, minimal_records, rules_fired, run, run_dir
@@ -454,6 +455,32 @@ def test_r015_validation_through_a_requirement_does_not_count() -> None:
     assert rules_fired(run(recs)) == {"R015"}
 
 
+# --- R016 -----------------------------------------------------------------------------------
+
+
+def test_r016_placeholder_left_in_a_field() -> None:
+    recs = minimal_records()
+    recs["UN-001"]["source"] = "TODO where the need came from"
+    diags = run(recs)
+    assert [(d.rule, d.severity, d.record_id) for d in diags] == [
+        ("R016", Severity.WARNING, "UN-001")
+    ]
+    assert "UN-001.source" in diags[0].message
+
+
+def test_r016_placeholder_in_a_list() -> None:
+    recs = minimal_records()
+    recs["DR-001"]["attendees"].append("TODO")
+    assert rules_fired(run(recs)) == {"R016"}
+
+
+@pytest.mark.parametrize("text", ["Show the TODO list", "TODOS are fine", "todo, in lower case"])
+def test_r016_only_a_leading_todo_word_counts(text: str) -> None:
+    recs = minimal_records()
+    recs["UN-001"]["text"] = text
+    assert run(recs) == []
+
+
 # --- coverage of the fixture matrix --------------------------------------------------------
 
 FAILING_FIXTURES: dict[str, list[str]] = {
@@ -487,6 +514,7 @@ FAILING_FIXTURES: dict[str, list[str]] = {
     ],
     "R014": ["test_r014_control_with_no_verification"],
     "R015": ["test_r015_user_need_without_validation"],
+    "R016": ["test_r016_placeholder_left_in_a_field", "test_r016_placeholder_in_a_list"],
 }
 
 
