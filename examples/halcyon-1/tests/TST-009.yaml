@@ -1,0 +1,5 @@
+id: TST-009
+text: Simulated-use study of high-rate entry with fictional participants.
+level: validation
+verifies: [REQ-006]
+protocol_ref: HS-PROT-009

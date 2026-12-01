@@ -1,0 +1,6 @@
+id: HAZ-003
+hazardous_situation: The battery runs out during an infusion without warning.
+harm: Interrupted therapy.
+severity: 3
+probability: 2
+controls: [RC-004]

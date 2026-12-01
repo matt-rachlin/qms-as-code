@@ -1,0 +1,5 @@
+id: TST-003
+text: The occlusion sensor signal stops the motor driver on the bench rig.
+level: integration
+verifies: [REQ-003]
+protocol_ref: HS-PROT-003

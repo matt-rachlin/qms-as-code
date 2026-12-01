@@ -1,0 +1,6 @@
+id: RC-002
+text: An audible alarm tells the user that delivery stopped.
+kind: protective
+implemented_by: [REQ-004]
+residual_severity: 4
+residual_probability: 1

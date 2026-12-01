@@ -1,0 +1,4 @@
+id: REQ-008
+text: The housing withstands 500 wipe cycles without cracking.
+kind: performance
+derives_from: [UN-003]

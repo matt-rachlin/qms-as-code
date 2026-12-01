@@ -1,0 +1,5 @@
+id: TST-006
+text: Battery run time at 5 mL/h from full charge.
+level: system
+verifies: [REQ-005]
+protocol_ref: HS-PROT-006

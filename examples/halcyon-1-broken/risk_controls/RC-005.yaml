@@ -1,0 +1,6 @@
+id: RC-005
+text: The label warns against unattended high-rate use.
+kind: information
+implemented_by: []
+residual_severity: 3
+residual_probability: 2

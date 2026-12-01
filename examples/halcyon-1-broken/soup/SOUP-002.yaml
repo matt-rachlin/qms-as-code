@@ -1,0 +1,5 @@
+id: SOUP-002
+name: fictional-crc
+version: 1.0.4
+anomaly_list_reviewed: false
+hazards: [HAZ-002]

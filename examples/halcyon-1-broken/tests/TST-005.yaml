@@ -1,0 +1,5 @@
+id: TST-005
+text: Alarm sound level and latency after an unplanned stop.
+level: system
+verifies: [REQ-004]
+protocol_ref: HS-PROT-005

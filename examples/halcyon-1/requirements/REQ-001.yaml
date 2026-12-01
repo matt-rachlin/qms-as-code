@@ -1,0 +1,5 @@
+id: REQ-001
+text: The pump accepts rates from 0.1 to 200.0 mL/h in steps of 0.1 mL/h and refuses other values.
+kind: functional
+derives_from: [UN-001]
+software_class: B

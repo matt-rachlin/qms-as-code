@@ -1,0 +1,7 @@
+id: RES-007
+test: TST-006
+outcome: fail
+date: 2026-12-01
+executed_by: Fictional V&V engineer
+evidence_ref: evidence/RES-007.pdf
+software_version: 1.0.0

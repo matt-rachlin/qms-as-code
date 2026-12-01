@@ -1,0 +1,5 @@
+id: TST-007
+text: Rate confirmation logic for rates above 50 mL/h.
+level: unit
+verifies: [REQ-006, RC-003]
+protocol_ref: HS-PROT-007

@@ -1,0 +1,5 @@
+id: REQ-004
+text: An audible alarm of at least 65 dB(A) at 1 m sounds within 1 s of any unplanned stop.
+kind: safety
+derives_from: [UN-002]
+software_class: B

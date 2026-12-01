@@ -1,0 +1,5 @@
+id: REQ-007
+text: A low-battery alarm sounds at least 30 min before the battery shuts the pump down.
+kind: safety
+derives_from: [UN-003]
+software_class: B

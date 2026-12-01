@@ -1,0 +1,7 @@
+id: RES-001
+test: TST-002
+outcome: fail
+date: 2026-11-20
+executed_by: Fictional V&V engineer
+evidence_ref: evidence/RES-001.pdf
+software_version: 0.9.0

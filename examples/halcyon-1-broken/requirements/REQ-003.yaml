@@ -1,0 +1,5 @@
+id: REQ-003
+text: The pump detects a downstream occlusion and stops the motor within 30 s at 1 mL/h.
+kind: safety
+derives_from: [UN-002]
+software_class: C

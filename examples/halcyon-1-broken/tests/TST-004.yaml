@@ -1,0 +1,5 @@
+id: TST-004
+text: A clamped line stops the pump within 30 s at 1 mL/h.
+level: system
+verifies: [REQ-003, RC-001]
+protocol_ref: HS-PROT-004

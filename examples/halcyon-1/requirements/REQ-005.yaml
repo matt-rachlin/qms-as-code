@@ -1,0 +1,4 @@
+id: REQ-005
+text: A fully charged battery runs the pump for at least 8 h at 5 mL/h.
+kind: performance
+derives_from: [UN-003]

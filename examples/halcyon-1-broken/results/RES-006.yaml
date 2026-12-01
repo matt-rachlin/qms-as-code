@@ -1,0 +1,7 @@
+id: RES-006
+test: TST-005
+outcome: pass
+date: 2026-01-15
+executed_by: Fictional V&V engineer
+evidence_ref: evidence/RES-006.pdf
+software_version: 1.0.0

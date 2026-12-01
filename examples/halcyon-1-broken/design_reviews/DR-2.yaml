@@ -1,0 +1,6 @@
+id: DR-002
+phase: design verification
+date: 2026-12-01
+attendees: [Fictional reviewer A, Fictional reviewer C]
+items_reviewed: [HAZ-001, HAZ-002, HAZ-003, RC-001, RC-002, RC-003, RC-004]
+open_actions: []

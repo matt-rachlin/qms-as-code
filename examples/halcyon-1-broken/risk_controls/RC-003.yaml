@@ -1,0 +1,6 @@
+id: RC-003
+text: High rates need a separate confirmation before they take effect.
+kind: protective
+implemented_by: [REQ-006]
+residual_severity: 5
+residual_probability: 2

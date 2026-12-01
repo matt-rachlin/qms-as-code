@@ -1,0 +1,6 @@
+id: RC-004
+text: A low-battery alarm gives the user time to connect mains power.
+kind: information
+implemented_by: [REQ-007]
+residual_severity: 3
+residual_probability: 1

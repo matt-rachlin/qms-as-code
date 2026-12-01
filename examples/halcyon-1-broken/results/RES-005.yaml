@@ -1,0 +1,7 @@
+id: RES-005
+test: TST-004
+outcome: pass
+date: 2026-12-01
+executed_by: Fictional V&V engineer
+evidence_ref: evidence/RES-005.pdf
+software_version: 1.0.0

@@ -1,0 +1,4 @@
+# Fictional example project. Not regulatory advice.
+[risk]
+# Residual risk (severity x probability) above this needs a benefit_risk_justification.
+acceptability_threshold = 6

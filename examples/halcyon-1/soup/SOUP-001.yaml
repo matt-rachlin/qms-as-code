@@ -1,0 +1,5 @@
+id: SOUP-001
+name: fictional-rtos
+version: 3.2.1
+anomaly_list_reviewed: true
+hazards: [HAZ-001, HAZ-003]

@@ -1,0 +1,5 @@
+id: REQ-006
+text: A rate above 50 mL/h takes effect only after a separate confirmation step.
+kind: software
+derives_from: [REQ-001]
+software_class: B

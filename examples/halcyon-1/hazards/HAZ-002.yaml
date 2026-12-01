@@ -1,0 +1,6 @@
+id: HAZ-002
+hazardous_situation: A rate ten times higher than intended is entered and started.
+harm: Over-infusion.
+severity: 5
+probability: 3
+controls: [RC-003]

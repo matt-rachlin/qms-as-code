@@ -1,0 +1,5 @@
+id: TST-002
+text: Gravimetric delivery accuracy over 1 h at 10 mL/h.
+level: system
+verifies: [REQ-002]
+protocol_ref: HS-PROT-002
