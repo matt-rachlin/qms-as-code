@@ -1,0 +1,35 @@
+# generated_by: Claude Opus 5.5 (claude-opus-5-5)
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # R007 reads each record's last commit time; a shallow clone would report the
+          # boundary commit for every file and make every verified record look stale.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run mypy
+      - run: uv run pytest --cov --cov-report=term --cov-report=xml
+      - name: Check the example project
+        run: uv run qms check examples/halcyon-1 --format github
+      - name: The broken example must fail with exit status 1
+        run: |
+          set +e
+          uv run qms check examples/halcyon-1-broken
+          test $? -eq 1
