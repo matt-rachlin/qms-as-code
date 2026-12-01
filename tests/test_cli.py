@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -232,8 +233,10 @@ def test_internal_error_is_a_github_annotation(
 
 
 def test_version_is_a_plain_flag_in_help() -> None:
-    result = runner.invoke(cli.app, ["--help"], env={"COLUMNS": "100"})
-    line = next(ln for ln in result.output.splitlines() if "--version" in ln)
+    # CI sets FORCE_COLOR, and rich then styles "--" and "version" separately: strip the escapes.
+    result = runner.invoke(cli.app, ["--help"], env={"COLUMNS": "100", "NO_COLOR": "1"})
+    text = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    line = next(ln for ln in text.splitlines() if "--version" in ln)
     assert "<bool>" not in line
 
 
