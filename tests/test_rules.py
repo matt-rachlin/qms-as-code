@@ -84,10 +84,18 @@ def test_r002_missing_target() -> None:
 
 def test_r002_wrong_kind() -> None:
     recs = minimal_records()
-    recs["TST-001"]["verifies"].append("UN-001")
+    recs["TST-001"]["verifies"].append("HAZ-001")
     diags = run(recs)
     assert rules_fired(diags) == {"R002"}
     assert "must reference" in diags[0].message
+
+
+def test_r002_only_a_validation_test_may_verify_a_user_need() -> None:
+    recs = minimal_records()
+    recs["TST-001"]["verifies"].append("UN-001")
+    diags = run(recs)
+    assert rules_fired(diags) == {"R002"}
+    assert "only a validation-level test may verify a user need" in diags[0].message
 
 
 def test_r002_requirement_may_derive_from_requirement() -> None:
@@ -102,7 +110,7 @@ def test_r002_requirement_may_derive_from_requirement() -> None:
 def test_r003_user_need_without_requirement() -> None:
     recs = minimal_records()
     recs["UN-002"] = {"id": "UN-002", "text": "A need", "source": "Interview"}
-    recs["DR-001"]["items_reviewed"].append("UN-002")  # referenced, so not an orphan
+    recs["TST-010"]["verifies"].append("UN-002")  # validated, and so not an orphan
     assert rules_fired(run(recs)) == {"R003"}
 
 
@@ -217,6 +225,11 @@ def test_r007_control_verified_through_its_requirement_goes_stale() -> None:
     diags = run(recs, changes={"RC-001": dt.datetime(2026, 7, 1, tzinfo=dt.UTC)})
     assert [(d.rule, d.record_id) for d in diags] == [("R007", "RC-001")]
     assert "TST-002 on 2026-06-02" in diags[0].message
+
+
+def test_r007_user_need_changed_after_its_validation() -> None:
+    diags = run(minimal_records(), changes={"UN-001": dt.datetime(2026, 7, 1, tzinfo=dt.UTC)})
+    assert [(d.rule, d.record_id) for d in diags] == [("R007", "UN-001")]
 
 
 def test_r007_one_fresh_result_is_enough() -> None:
@@ -424,12 +437,33 @@ def test_r014_unimplemented_control_needs_its_own_test() -> None:
     assert rules_fired(run(recs)) == {"R005", "R014"}
 
 
+# --- R015 -----------------------------------------------------------------------------------
+
+
+def test_r015_user_need_without_validation() -> None:
+    recs = minimal_records()
+    del recs["TST-010"], recs["RES-010"]
+    diags = run(recs)
+    assert rules_fired(diags) == {"R015"}
+    assert diags[0].record_id == "UN-001"
+
+
+def test_r015_validation_through_a_requirement_does_not_count() -> None:
+    recs = minimal_records()
+    recs["TST-010"]["verifies"] = ["REQ-001"]  # still validation level, but of a requirement
+    assert rules_fired(run(recs)) == {"R015"}
+
+
 # --- coverage of the fixture matrix --------------------------------------------------------
 
 FAILING_FIXTURES: dict[str, list[str]] = {
     "R000": ["test_r000_schema_error_is_reported", "test_r000_bad_documents"],
     "R001": ["test_r001_duplicate_id", "test_r001_file_name_must_match_id"],
-    "R002": ["test_r002_missing_target", "test_r002_wrong_kind"],
+    "R002": [
+        "test_r002_missing_target",
+        "test_r002_wrong_kind",
+        "test_r002_only_a_validation_test_may_verify_a_user_need",
+    ],
     "R003": ["test_r003_user_need_without_requirement"],
     "R004": ["test_r004_requirement_without_test"],
     "R005": [
@@ -452,6 +486,7 @@ FAILING_FIXTURES: dict[str, list[str]] = {
         "test_r013_requirement_chain_that_never_reaches_a_user_need",
     ],
     "R014": ["test_r014_control_with_no_verification"],
+    "R015": ["test_r015_user_need_without_validation"],
 }
 
 

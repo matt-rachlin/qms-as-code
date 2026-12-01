@@ -38,7 +38,9 @@ digraph qms {
   "TST-008" [shape=parallelogram, label="TST-008"];
   "TST-009" [shape=parallelogram, label="TST-009"];
   "TST-010" [shape=parallelogram, label="TST-010"];
-  "TST-011" [shape=parallelogram, label="TST-011"];
+  "TST-020" [shape=parallelogram, label="TST-020"];
+  "TST-021" [shape=parallelogram, label="TST-021"];
+  "TST-022" [shape=parallelogram, label="TST-022"];
   // result
   "RES-001" [shape=note, color=red, label="RES-001\nfail"];
   "RES-002" [shape=note, label="RES-002\npass"];
@@ -49,9 +51,11 @@ digraph qms {
   "RES-008" [shape=note, label="RES-008\npass"];
   "RES-009" [shape=note, label="RES-009\npass"];
   "RES-010" [shape=note, label="RES-010\npass"];
+  "RES-011" [shape=note, label="RES-011\npass"];
   "RES-020" [shape=note, label="RES-020\npass"];
   "RES-021" [shape=note, label="RES-021\npass"];
   "RES-022" [shape=note, label="RES-022\npass"];
+  "RES-023" [shape=note, label="RES-023\npass"];
   // soup
   "SOUP-001" [shape=component, label="SOUP-001"];
   "SOUP-002" [shape=component, label="SOUP-002"];
@@ -109,9 +113,11 @@ digraph qms {
   "RES-008" -> "TST-007" [label="test"];
   "RES-009" -> "TST-008" [label="test"];
   "RES-010" -> "TST-009" [label="test"];
-  "RES-020" -> "TST-010" [label="test"];
-  "RES-021" -> "TST-011" [label="test"];
+  "RES-011" -> "TST-010" [label="test"];
+  "RES-020" -> "TST-020" [label="test"];
+  "RES-021" -> "TST-021" [label="test"];
   "RES-022" -> "TST-001" [label="test"];
+  "RES-023" -> "TST-022" [label="test"];
   "SOUP-001" -> "HAZ-001" [label="hazards"];
   "SOUP-001" -> "HAZ-003" [label="hazards"];
   "SOUP-002" -> "HAZ-002" [label="hazards"];
@@ -127,6 +133,9 @@ digraph qms {
   "TST-008" -> "RC-005" [label="verifies"];
   "TST-008" -> "REQ-007" [label="verifies"];
   "TST-009" -> "REQ-006" [label="verifies"];
-  "TST-010" -> "RC-002" [label="verifies"];
-  "TST-011" -> "REQ-009" [label="verifies"];
+  "TST-009" -> "UN-001" [label="verifies"];
+  "TST-010" -> "UN-002" [label="verifies"];
+  "TST-020" -> "RC-002" [label="verifies"];
+  "TST-021" -> "REQ-009" [label="verifies"];
+  "TST-022" -> "UN-004" [label="verifies"];
 }

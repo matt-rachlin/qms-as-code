@@ -36,15 +36,23 @@ def _with_test_and_result(recs: Records) -> Records:
         "verifies": reqs,
         "protocol_ref": "PROT-001",
     }
-    recs["RES-001"] = {
-        "id": "RES-001",
-        "test": "TST-001",
-        "outcome": "pass",
-        "date": "2026-06-01",
-        "executed_by": "fictional tester",
-        "evidence_ref": "evidence/RES-001.pdf",
-        "software_version": "1.0.0",
+    recs["TST-002"] = {
+        "id": "TST-002",
+        "text": "validates the user need",
+        "level": "validation",
+        "verifies": ["UN-001"],
+        "protocol_ref": "PROT-002",
     }
+    for n in (1, 2):
+        recs[f"RES-00{n}"] = {
+            "id": f"RES-00{n}",
+            "test": f"TST-00{n}",
+            "outcome": "pass",
+            "date": "2026-06-01",
+            "executed_by": "fictional tester",
+            "evidence_ref": f"evidence/RES-00{n}.pdf",
+            "software_version": "1.0.0",
+        }
     return recs
 
 

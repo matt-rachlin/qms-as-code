@@ -7,9 +7,10 @@ A gap is marked **MISSING**. A reference to a record that does not exist reads `
 | Check | Covered | Total |
 |---|---|---|
 | user needs with a requirement | 3 | 3 |
+| user needs with a validation-level test | 3 | 3 |
 | requirements that trace to a user need | 7 | 7 |
 | requirements with a test | 7 | 7 |
-| tests whose latest result passes | 9 | 9 |
+| tests whose latest result passes | 11 | 11 |
 | hazards with a risk control | 3 | 3 |
 | risk controls that control a hazard | 4 | 4 |
 | risk controls implemented by a requirement | 4 | 4 |

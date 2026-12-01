@@ -13,7 +13,7 @@ from tests.support import MINIMAL, minimal_records, rules_fired, run, run_dir, w
 def test_loads_every_fixture_record() -> None:
     project = load_project(MINIMAL)
     assert project.load_diagnostics == []
-    assert len(project.entries) == 13
+    assert len(project.entries) == 15
     assert project.config == Config(acceptability_threshold=6)
     haz = project.records["HAZ-001"]
     assert isinstance(haz, Hazard)

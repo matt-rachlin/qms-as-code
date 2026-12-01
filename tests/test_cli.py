@@ -169,7 +169,7 @@ def test_new_record_makes_project_fail_until_filled(tmp_path: Path) -> None:
     root = tmp_path / "p"
     new_record(root, Kind.USER_NEED)
     diags = check(load_project(root), FixedChangeTimes(default=FIXTURE_CHANGED))
-    assert {d.rule for d in diags} == {"R003", "R011"}
+    assert {d.rule for d in diags} == {"R003", "R011", "R015"}
     assert minimal_records()  # fixture itself untouched
 
 

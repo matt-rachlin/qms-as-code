@@ -1,5 +1,5 @@
 id: TST-010
-text: Alarm latency check for RC-002 on the bench rig.
-level: integration
-verifies: [RC-002]
+text: In a simulated-use study, fictional nurses notice and act on an unplanned stop.
+level: validation
+verifies: [UN-002]
 protocol_ref: HS-PROT-010

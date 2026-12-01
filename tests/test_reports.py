@@ -84,14 +84,15 @@ def test_broken_matrix_marks_every_gap() -> None:
     # TST-006: latest result fails.
     assert "| UN-003 | REQ-005 |  | TST-006 | system | RES-007 | fail |" in md
     # REQ-009: derives from nothing (R013).
-    assert "| **MISSING** | REQ-009 |  | TST-011 | system | RES-021 | pass |" in md
+    assert "| **MISSING** | REQ-009 |  | TST-021 | system | RES-021 | pass |" in md
     assert matrix.gaps == 7
     assert "Cells marked MISSING: 7." in md
     covered = {c.check: (c.covered, c.total) for c in matrix.coverage}
     assert covered["user needs with a requirement"] == (3, 4)
+    assert covered["user needs with a validation-level test"] == (3, 4)
     assert covered["requirements that trace to a user need"] == (8, 9)
     assert covered["requirements with a test"] == (8, 9)
-    assert covered["tests whose latest result passes"] == (9, 10)
+    assert covered["tests whose latest result passes"] == (11, 12)
     assert covered["risk controls implemented by a requirement"] == (5, 6)
     assert covered["risk controls verified, directly or through a requirement"] == (5, 6)
     # RC-006: implemented by REQ-008, which has no test, and verified by nothing (R014).

@@ -1,0 +1,7 @@
+id: RES-010
+test: TST-010
+outcome: pass
+date: 2026-06-04
+executed_by: Tester B
+evidence_ref: evidence/RES-010.pdf
+software_version: 1.0.0

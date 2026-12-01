@@ -1,4 +1,4 @@
-id: TST-011
+id: TST-021
 text: Rate changes appear in the event log with a timestamp.
 level: system
 verifies: [REQ-009]

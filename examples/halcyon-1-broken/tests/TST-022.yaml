@@ -1,0 +1,5 @@
+id: TST-022
+text: Fictional nurses clean the housing with ward wipes and inspect it.
+level: validation
+verifies: [UN-004]
+protocol_ref: HS-PROT-022

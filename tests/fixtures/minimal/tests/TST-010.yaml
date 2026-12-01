@@ -1,0 +1,5 @@
+id: TST-010
+text: Fictional operators set a delivery rate in a simulated-use session.
+level: validation
+verifies: [UN-001]
+protocol_ref: PROT-010

@@ -202,7 +202,8 @@ ALLOWED_TARGETS: dict[tuple[Kind, str], frozenset[Kind]] = {
     (Kind.REQUIREMENT, "derives_from"): frozenset({Kind.USER_NEED, Kind.REQUIREMENT}),
     (Kind.HAZARD, "controls"): frozenset({Kind.RISK_CONTROL}),
     (Kind.RISK_CONTROL, "implemented_by"): frozenset({Kind.REQUIREMENT}),
-    (Kind.TEST, "verifies"): frozenset({Kind.REQUIREMENT, Kind.RISK_CONTROL}),
+    # A user need only through a validation-level test; R002 checks the level too.
+    (Kind.TEST, "verifies"): frozenset({Kind.REQUIREMENT, Kind.RISK_CONTROL, Kind.USER_NEED}),
     (Kind.RESULT, "test"): frozenset({Kind.TEST}),
     (Kind.SOUP, "hazards"): frozenset({Kind.HAZARD}),
     (Kind.DESIGN_REVIEW, "items_reviewed"): frozenset(Kind),

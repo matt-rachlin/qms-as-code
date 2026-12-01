@@ -1,0 +1,5 @@
+id: TST-011
+text: Simulated ward shift on battery with fictional nurses.
+level: validation
+verifies: [UN-003]
+protocol_ref: HS-PROT-011

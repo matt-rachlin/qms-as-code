@@ -1,0 +1,5 @@
+id: TST-020
+text: Alarm latency check for RC-002 on the bench rig.
+level: integration
+verifies: [RC-002]
+protocol_ref: HS-PROT-010

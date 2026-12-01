@@ -49,7 +49,7 @@ Every reference names an existing record of an allowed kind:
 | `requirement.derives_from` | user_need, requirement |
 | `hazard.controls` | risk_control |
 | `risk_control.implemented_by` | requirement |
-| `test.verifies` | requirement, risk_control |
+| `test.verifies` | requirement, risk_control, user_need (validation-level tests only) |
 | `result.test` | test |
 | `soup.hazards` | hazard |
 | `design_review.items_reviewed` | any kind |
@@ -74,7 +74,7 @@ on the same day) has outcome `pass`.
 
 ## R007 verification is not stale
 
-For each requirement and risk control that has test results: if the latest result of every test
+For each user need, requirement and risk control that has test results: if the latest result of every test
 that verifies it is dated before the day the record last changed, it is stale. A risk control's
 tests are the ones that verify it directly and the ones that verify a requirement implementing
 it (the same set R014 uses), so a changed control goes stale even when it is verified only
@@ -129,6 +129,13 @@ shortest one (`RefGraph.user_need_chains` in `src/qms/graph.py`).
 Each risk control is verified by at least one test: a test that names it in `verifies`, or a
 test of a requirement listed in its `implemented_by`. A control that nothing verifies, directly
 or through its requirement, fails.
+
+## R015 user needs are validated
+
+Each user need is named in the `verifies` of at least one test whose `level` is `validation`.
+Only a validation-level test may verify a user need at all (R002 reports any other level).
+Verification of the requirements that derive from a need does not count: validation asks
+whether the need is met, which a requirement test does not show.
 
 ## What the checker cannot see
 

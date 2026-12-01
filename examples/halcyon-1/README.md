@@ -10,8 +10,8 @@ records fit together. It is not regulatory advice and not a template for a real 
 | requirements | REQ-001 to REQ-007 (REQ-003 is software class C) |
 | hazards | HAZ-001 to HAZ-003 |
 | risk controls | RC-001 to RC-004 |
-| tests | TST-001 to TST-009 |
-| results | RES-001 to RES-010 (RES-001 is an earlier failed run of TST-002) |
+| tests | TST-001 to TST-011 (TST-009 to TST-011 are validation-level and verify the user needs) |
+| results | RES-001 to RES-012 (RES-001 is an earlier failed run of TST-002) |
 | SOUP | SOUP-001, SOUP-002 |
 | design reviews | DR-001, DR-002 |
 

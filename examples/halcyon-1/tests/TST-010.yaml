@@ -1,0 +1,5 @@
+id: TST-010
+text: In a simulated-use study, fictional nurses notice and act on an unplanned stop.
+level: validation
+verifies: [UN-002]
+protocol_ref: HS-PROT-010

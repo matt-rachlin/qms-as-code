@@ -7,9 +7,10 @@ A gap is marked **MISSING**. A reference to a record that does not exist reads `
 | Check | Covered | Total |
 |---|---|---|
 | user needs with a requirement | 3 | 4 |
+| user needs with a validation-level test | 3 | 4 |
 | requirements that trace to a user need | 8 | 9 |
 | requirements with a test | 8 | 9 |
-| tests whose latest result passes | 9 | 10 |
+| tests whose latest result passes | 11 | 12 |
 | hazards with a risk control | 3 | 3 |
 | risk controls that control a hazard | 6 | 6 |
 | risk controls implemented by a requirement | 5 | 6 |
@@ -31,7 +32,7 @@ Cells marked MISSING: 7.
 | UN-003 | REQ-007 |  | TST-008 | system | RES-009 | pass |
 | UN-003 | REQ-008 |  | **MISSING** |  | **MISSING** |  |
 | UN-004 | **MISSING** |  | **MISSING** |  | **MISSING** |  |
-| **MISSING** | REQ-009 |  | TST-011 | system | RES-021 | pass |
+| **MISSING** | REQ-009 |  | TST-021 | system | RES-021 | pass |
 
 ## Hazards to risk controls to requirements
 

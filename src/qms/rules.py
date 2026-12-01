@@ -20,6 +20,7 @@ from qms.loader import LOAD_RULE, Project
 from qms.models import (
     ALLOWED_TARGETS,
     Hazard,
+    Kind,
     Record,
     Requirement,
     Result,
@@ -120,6 +121,16 @@ def r002_references_resolve(ctx: Context) -> Iterator[Finding]:
                 f" it must reference: {names}",
                 edge.source,
             )
+        elif (
+            target_kind is Kind.USER_NEED
+            and isinstance(source, Test)
+            and source.level != "validation"
+        ):
+            yield Finding(
+                f"{edge.source}.{edge.field} references {edge.target} (user_need) from a"
+                f" {source.level}-level test; only a validation-level test may verify a user need",
+                edge.source,
+            )
 
 
 @rule("R003", Severity.ERROR, "every user_need has at least one requirement deriving from it")
@@ -169,11 +180,12 @@ def r006_latest_result_passes(ctx: Context) -> Iterator[Finding]:
 @rule(
     "R007",
     Severity.ERROR,
-    "a requirement or control whose verifying tests' latest results all predate its last change"
-    " is stale (a control counts the tests of the requirements that implement it)",
+    "a user need, requirement or control whose verifying tests' latest results all predate its"
+    " last change is stale (a control counts the tests of the requirements that implement it)",
 )
 def r007_stale_verification(ctx: Context) -> Iterator[Finding]:
     targets: list[Record] = [
+        *ctx.project.of_type(UserNeed),
         *ctx.project.of_type(Requirement),
         *ctx.project.of_type(RiskControl),
     ]
@@ -304,6 +316,13 @@ def r014_risk_control_verified(ctx: Context) -> Iterator[Finding]:
                 " implements it has a test",
                 rc.id,
             )
+
+
+@rule("R015", Severity.ERROR, "every user need is verified by at least one validation-level test")
+def r015_user_need_validated(ctx: Context) -> Iterator[Finding]:
+    for un in ctx.project.of_type(UserNeed):
+        if not any(t.level == "validation" for t in _tests_verifying(ctx, un.id)):
+            yield Finding(f"{un.id} has no validation-level test that names it in verifies", un.id)
 
 
 RULES_BY_ID: dict[str, Rule] = {r.id: r for r in RULES}

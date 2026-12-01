@@ -163,6 +163,11 @@ def coverage(project: Project, graph: RefGraph) -> list[Coverage]:
             len(uns),
         ),
         Coverage(
+            "user needs with a validation-level test",
+            sum(any(t.level == "validation" for t in graph.tests_verifying(u.id)) for u in uns),
+            len(uns),
+        ),
+        Coverage(
             "requirements that trace to a user need",
             sum(bool(user_need_roots(graph, r)) for r in reqs),
             len(reqs),

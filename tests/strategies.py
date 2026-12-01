@@ -122,6 +122,18 @@ def valid_projects(draw: st.DrawFn, lean: bool = False) -> Records:
             }
             tests.append(tid)
 
+    # Each user need gets its own validation-level test (R015).
+    for un in uns:
+        tid = _id("TST", len(tests) + 1)
+        recs[tid] = {
+            "id": tid,
+            "text": f"validation of {un}",
+            "level": "validation",
+            "verifies": [un],
+            "protocol_ref": f"PROT-{tid}",
+        }
+        tests.append(tid)
+
     # Results: ids increase with date inside each test, so the last one is the latest.
     n_res = 0
     for tid in tests:
