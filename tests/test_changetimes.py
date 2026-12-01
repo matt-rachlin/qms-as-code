@@ -15,13 +15,16 @@ pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git not ins
 COMMIT_TIME = "2026-03-04T05:06:07+00:00"
 
 
-def git(cwd: Path, *args: str, when: str = COMMIT_TIME) -> None:
+def git(
+    cwd: Path, *args: str, when: str = COMMIT_TIME, extra_env: dict[str, str] | None = None
+) -> None:
     env = {
         **os.environ,
         "GIT_AUTHOR_DATE": when,
         "GIT_COMMITTER_DATE": when,
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_CONFIG_NOSYSTEM": "1",
+        **(extra_env or {}),
     }
     subprocess.run(
         [
@@ -107,3 +110,48 @@ def test_fixed_change_times() -> None:
     assert clock.changed_at(Path("a")) == t1
     assert clock.changed_at(Path("b")) == t0
     assert FixedChangeTimes().changed_at(Path("b")) is None
+
+
+def _log_time(cwd: Path, fmt: str) -> dt.datetime:
+    out = subprocess.run(
+        ["git", "log", "-1", f"--format={fmt}"], cwd=cwd, capture_output=True, text=True, check=True
+    ).stdout
+    return dt.datetime.fromtimestamp(int(out), dt.UTC)
+
+
+SEPT_9 = dt.datetime(2026, 9, 9, tzinfo=dt.UTC)
+MARCH_4 = dt.datetime(2026, 3, 4, 5, 6, 7, tzinfo=dt.UTC)
+
+
+def test_author_time_is_used_not_committer_time(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q")
+    f = tmp_path / "REQ-001.yaml"
+    f.write_text("id: REQ-001\n", encoding="utf-8")
+    git(tmp_path, "add", ".")
+    env_dates = {"GIT_COMMITTER_DATE": "2026-09-09T00:00:00+00:00"}
+    git(tmp_path, "commit", "-q", "-m", "first", extra_env=env_dates)
+    assert _log_time(tmp_path, "%ct") == SEPT_9
+    assert GitChangeTimes(tmp_path).changed_at(f) == MARCH_4
+
+
+def test_change_time_survives_a_rebase(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "base.txt").write_text("base\n", encoding="utf-8")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-q", "-m", "base", when="2026-01-01T00:00:00+00:00")
+    git(tmp_path, "checkout", "-q", "-b", "feature")
+    req = tmp_path / "REQ-001.yaml"
+    req.write_text("id: REQ-001\n", encoding="utf-8")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-q", "-m", "requirement")  # authored and committed 2026-03-04
+    before = GitChangeTimes(tmp_path).changed_at(req)
+    git(tmp_path, "checkout", "-q", "main")
+    (tmp_path / "other.txt").write_text("other\n", encoding="utf-8")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-q", "-m", "other", when="2026-03-05T00:00:00+00:00")
+    git(tmp_path, "checkout", "-q", "feature")
+    git(tmp_path, "rebase", "-q", "main", when="2026-09-09T00:00:00+00:00")
+    # The rebase rewrote the commit: new committer time, same author time.
+    assert _log_time(tmp_path, "%ct") == SEPT_9
+    assert _log_time(tmp_path, "%at") == MARCH_4
+    assert GitChangeTimes(tmp_path).changed_at(req) == before == MARCH_4

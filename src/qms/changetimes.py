@@ -1,8 +1,16 @@
 """When a record last changed, for the staleness rule R007.
 
-The default source is git: the commit time of the last commit that touched the file. A file that
-is untracked or has uncommitted changes, or a project outside a git work tree, falls back to the
-file's modification time. Tests inject a fixed source instead.
+The default source is git: the author time of the last commit that touched the file. A file
+that is untracked or has uncommitted changes, or a project outside a git work tree, falls back to
+the file's modification time. Tests inject a fixed source instead.
+
+Author time, not committer time: a rebase, a cherry-pick or a rebase-merge rewrites the committer
+time of every commit it moves but keeps the author time, so the change time of a record does not
+jump forward (and its verification does not go stale) just because its commit was replayed. The
+cost is that author time can predate the day a change landed: a change authored before a test
+ran and merged after it is not flagged, and ``git commit --amend`` keeps the original author
+time. A squash merge writes a new commit whose author time is the squash, so it moves every
+squashed record's change time forward.
 
 A shallow clone reports the boundary commit for every file, so CI should fetch full history.
 """
@@ -64,7 +72,8 @@ def _git(cwd: Path, *args: str) -> str | None:
 
 
 class GitChangeTimes:
-    """Last commit time per file, falling back to mtime for dirty, untracked or non-git files."""
+    """Last commit's author time per file, falling back to mtime for dirty, untracked or
+    non-git files."""
 
     def __init__(self, root: Path, fallback: ChangeTimes | None = None) -> None:
         self.fallback: ChangeTimes = fallback or MtimeChangeTimes()
@@ -81,7 +90,7 @@ class GitChangeTimes:
         self._read_status(toplevel, rel)
 
     def _read_log(self, toplevel: Path, rel: str) -> None:
-        out = _git(toplevel, "log", "--format=@@%ct", "--name-only", "--", rel)
+        out = _git(toplevel, "log", "--format=@@%at", "--name-only", "--", rel)
         if out is None:
             return
         current: dt.datetime | None = None
