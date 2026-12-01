@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 
 from qms import __version__
-from qms.changetimes import ChangeTimes, GitChangeTimes
-from qms.loader import load_project
+from qms.changetimes import ChangeTimes, change_times_from_source
+from qms.loader import StalenessSource, load_project
 from qms.models import Kind
 from qms.output import Format, display_path, render
 from qms.rules import check as run_check
@@ -23,9 +23,9 @@ app = typer.Typer(
 )
 
 
-def change_times_for(root: Path) -> ChangeTimes:
-    """The change-time source ``qms check`` uses; replaced in tests."""
-    return GitChangeTimes(root)
+def change_times_for(root: Path, source: StalenessSource = "git") -> ChangeTimes:
+    """The change-time source the commands use, from ``[staleness] source``; replaced in tests."""
+    return change_times_from_source(root, source)
 
 
 def _version(value: bool) -> None:
@@ -53,7 +53,7 @@ def check(
         typer.echo(f"not a directory: {path}", err=True)
         raise typer.Exit(2)
     project = load_project(path)
-    diags = run_check(project, change_times_for(path))
+    diags = run_check(project, change_times_for(path, project.config.staleness_source))
     typer.echo(render(fmt, diags, len(project.entries)))
     if has_errors(diags):
         raise typer.Exit(1)

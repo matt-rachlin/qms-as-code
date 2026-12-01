@@ -10,7 +10,7 @@ import tomllib
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -23,13 +23,31 @@ LOAD_RULE = "R000"
 YAML_SUFFIXES = (".yaml", ".yml")
 
 
+StalenessSource = Literal["git", "mtime", "off"]
+
+
 class Config(BaseModel):
-    """Project settings read from ``qms.toml``."""
+    """Project settings read from ``qms.toml``.
+
+    ``[risk] acceptability_threshold`` and ``[staleness] source`` are the two settings. They are
+    kept flat here; :func:`load_config` maps the TOML tables onto them.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     acceptability_threshold: int = Field(default=6, ge=1, le=25)
     """Residual risk (severity x probability) above this needs a benefit-risk justification."""
+
+    staleness_source: StalenessSource = "git"
+    """Where R007 reads a record's last change: git commit time, file mtime, or off."""
+
+
+class _StalenessTable(BaseModel):
+    """The ``[staleness]`` table of ``qms.toml``."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    source: StalenessSource = "git"
 
 
 @dataclass(frozen=True)
@@ -158,7 +176,9 @@ def load_config(root: Path) -> tuple[Config, list[Diagnostic]]:
         return Config(), []
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
-        return Config.model_validate(data.get("risk", {})), []
+        staleness = _StalenessTable.model_validate(data.get("staleness", {}))
+        risk = Config.model_validate(data.get("risk", {}))
+        return risk.model_copy(update={"staleness_source": staleness.source}), []
     except (tomllib.TOMLDecodeError, ValidationError, AttributeError) as exc:
         return Config(), [_err(f"invalid {CONFIG_FILE}: {exc}", path)]
 

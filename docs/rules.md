@@ -21,6 +21,9 @@ digits. `qms new <kind>` writes the next free id into the folder where that kind
 ```toml
 [risk]
 acceptability_threshold = 6   # default 6; residual risk above this needs a justification
+
+[staleness]
+source = "git"                # "git" (default), "mtime" or "off"; where R007 reads change times
 ```
 
 Risk is severity times probability, each on a 1 to 5 scale, so 1 to 25.
@@ -73,10 +76,17 @@ on the same day) has outcome `pass`.
 
 For each requirement and risk control that has test results: if the latest result of every test
 that verifies it is dated before the day the record last changed, it is stale. The change time is
-the commit time of the last git commit that touched the file, in UTC. Untracked or modified
-files, and projects outside git, use the file modification time. A result dated the same day as
-the change counts as current. CI needs full history (`fetch-depth: 0`); a shallow clone gives
-every file the boundary commit's time.
+set by `[staleness] source` in `qms.toml`:
+
+| `source` | Change time used |
+|---|---|
+| `git` (default) | The commit time of the last git commit that touched the file, in UTC. Untracked or modified files, and projects outside git, use the file modification time. |
+| `mtime` | The file modification time, always. Useful where history is not available, but a fresh checkout sets every mtime to the checkout time, so in CI every verified record looks stale. |
+| `off` | No change time; R007 reports nothing. Use it when neither source is trustworthy, and say so in your review records. |
+
+A result dated the same day as the change counts as current. With `git`, CI needs full history
+(`fetch-depth: 0`); a shallow clone gives every file the boundary commit's time, which makes
+every record look changed on the day of the newest commit.
 
 ## R008 residual risk
 

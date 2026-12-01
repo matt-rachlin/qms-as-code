@@ -13,7 +13,7 @@ import datetime as dt
 import subprocess
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 UTC = dt.UTC
 
@@ -113,3 +113,29 @@ class GitChangeTimes:
         if self.toplevel is None or resolved in self.dirty or resolved not in self.committed:
             return self.fallback.changed_at(path)
         return self.committed[resolved]
+
+
+def change_times_from_source(root: Path, source: Literal["git", "mtime", "off"]) -> ChangeTimes:
+    """The change-time source named by ``[staleness] source`` in ``qms.toml``.
+
+    ``git`` reads commit times (falling back to mtime for dirty or untracked files), ``mtime``
+    reads file modification times only, and ``off`` reports no change time, so R007 never fires.
+    """
+    match source:
+        case "git":
+            return GitChangeTimes(root)
+        case "mtime":
+            return MtimeChangeTimes()
+        case "off":
+            return FixedChangeTimes()
+
+
+def records_commit(root: Path) -> tuple[str, bool] | None:
+    """The last commit that changed anything under ``root``, and whether ``root`` has
+    uncommitted changes. None outside a git work tree or when nothing under ``root`` is
+    committed."""
+    out = _git(root, "log", "-1", "--format=%H", "--", ".")
+    if out is None or not out.strip():
+        return None
+    status = _git(root, "status", "--porcelain=v1", "--untracked-files=all", "--", ".")
+    return out.strip(), bool(status and status.strip())

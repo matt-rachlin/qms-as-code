@@ -23,7 +23,7 @@ runner = CliRunner()
 
 @pytest.fixture
 def fixed_clock(monkeypatch: pytest.MonkeyPatch) -> None:
-    def clock(_: Path) -> ChangeTimes:
+    def clock(_: Path, __: str = "git") -> ChangeTimes:
         return FixedChangeTimes(default=FIXTURE_CHANGED)
 
     monkeypatch.setattr(cli, "change_times_for", clock)
