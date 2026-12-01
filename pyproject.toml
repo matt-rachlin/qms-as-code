@@ -64,3 +64,8 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+
+[tool.uv]
+# A release is not resolved until it has been on PyPI for seven days. Kept here, not only in a
+# machine's uv.toml, so uv.lock records the same span on every machine and on a clean CI runner.
+exclude-newer = "7 days"
