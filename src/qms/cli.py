@@ -193,7 +193,7 @@ def report(
         typer.Option("--as-of", help="Date (YYYY-MM-DD) to print in the report. No date if unset."),
     ] = None,
 ) -> None:
-    """Design-history-style Markdown bundle: facts, rule results, open items, matrix, risk."""
+    """Design and development file as Markdown: facts, rule results, open items, matrix, risk."""
     as_of_date = None
     if as_of is not None:
         try:
