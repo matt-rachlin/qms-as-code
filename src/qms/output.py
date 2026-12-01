@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path
@@ -21,8 +20,8 @@ def display_path(path: Path | None) -> str:
     if path is None:
         return "-"
     try:
-        return Path(os.path.relpath(path)).as_posix()
-    except ValueError:  # different drive on Windows
+        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:  # outside the working directory
         return path.as_posix()
 
 
