@@ -1,0 +1,6 @@
+id: RC-001
+text: Occlusion detection stops the pump and raises an alarm.
+kind: protective
+implemented_by: [REQ-002]
+residual_severity: 4
+residual_probability: 1

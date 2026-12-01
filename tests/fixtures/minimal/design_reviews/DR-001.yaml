@@ -1,0 +1,6 @@
+id: DR-001
+phase: design input
+date: 2026-05-01
+attendees: [Reviewer A, Reviewer B]
+items_reviewed: [UN-001, REQ-001, REQ-002, HAZ-001]
+open_actions: []

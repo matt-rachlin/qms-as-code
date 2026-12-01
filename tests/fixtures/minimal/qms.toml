@@ -1,0 +1,3 @@
+# Minimal valid project used by the test suite. Fictional data.
+[risk]
+acceptability_threshold = 6

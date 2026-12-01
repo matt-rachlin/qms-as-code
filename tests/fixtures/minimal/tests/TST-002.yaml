@@ -1,0 +1,5 @@
+id: TST-002
+text: A simulated occlusion stops delivery within 1 s on the assembled device.
+level: system
+verifies: [REQ-002, RC-001]
+protocol_ref: PROT-002

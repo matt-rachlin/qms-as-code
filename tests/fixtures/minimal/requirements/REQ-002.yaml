@@ -1,0 +1,5 @@
+id: REQ-002
+text: The device stops delivery within 1 s when an occlusion is detected.
+kind: safety
+derives_from: [UN-001]
+software_class: C

@@ -1,0 +1,5 @@
+id: SOUP-001
+name: tinyrtos
+version: "2.1.0"
+anomaly_list_reviewed: true
+hazards: [HAZ-001]

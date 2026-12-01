@@ -1,0 +1,5 @@
+id: TST-003
+text: The occlusion signal reaches the motor controller within 200 ms.
+level: integration
+verifies: [REQ-002]
+protocol_ref: PROT-003

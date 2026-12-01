@@ -1,0 +1,5 @@
+id: TST-001
+text: Rate entry accepts the boundary values and refuses values outside them.
+level: system
+verifies: [REQ-001]
+protocol_ref: PROT-001

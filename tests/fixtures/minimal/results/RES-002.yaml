@@ -1,0 +1,7 @@
+id: RES-002
+test: TST-002
+outcome: pass
+date: 2026-06-02
+executed_by: Tester A
+evidence_ref: evidence/RES-002.pdf
+software_version: 1.0.0

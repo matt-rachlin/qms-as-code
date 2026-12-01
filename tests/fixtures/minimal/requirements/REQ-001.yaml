@@ -1,0 +1,4 @@
+id: REQ-001
+text: The device accepts a rate between 0.1 and 99.9 mL/h.
+kind: functional
+derives_from: [UN-001]
