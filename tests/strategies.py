@@ -45,13 +45,16 @@ def valid_projects(draw: st.DrawFn, lean: bool = False) -> Records:
             derives = draw(
                 st.lists(st.sampled_from(uns + reqs[:i]), min_size=1, max_size=3, unique=True)
             )
+        kind = draw(st.sampled_from(REQ_KINDS))
         rec: dict[str, Any] = {
             "id": rid,
             "text": f"requirement {rid}",
-            "kind": draw(st.sampled_from(REQ_KINDS)),
+            "kind": kind,
             "derives_from": derives,
         }
-        sclass = draw(st.sampled_from([None, "A", "B", "C"]))
+        # A software requirement must carry a class; the others may.
+        classes: list[str | None] = ["A", "B", "C"] if kind == "software" else [None, "A", "B", "C"]
+        sclass = draw(st.sampled_from(classes))
         if sclass is not None:
             rec["software_class"] = sclass
         recs[rid] = rec

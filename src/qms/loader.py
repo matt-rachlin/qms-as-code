@@ -1,19 +1,21 @@
 """Load a project: ``qms.toml`` plus one YAML file per record.
 
-YAML is read with a safe loader only, and a mapping with a repeated key is refused rather than
-silently keeping the last value. Problems found while loading are reported under rule R000.
+YAML is read with a safe loader only, and a mapping with a repeated or unhashable key is refused
+rather than silently keeping the last value or crashing. Record files end in ``.yaml`` or
+``.yml`` in any letter case; a record file that is a symbolic link is refused, and other files are
+listed as skipped. Problems found while loading are reported under rule R000.
 """
 
 from __future__ import annotations
 
 import tomllib
-from collections.abc import Iterable, Iterator
+from collections.abc import Hashable, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
 from qms.diagnostics import Diagnostic, Severity
 from qms.models import Record, model_for_id
@@ -42,12 +44,29 @@ class Config(BaseModel):
     """Where R007 reads a record's last change: git commit time, file mtime, or off."""
 
 
+class _RiskTable(BaseModel):
+    """The ``[risk]`` table of ``qms.toml``."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    acceptability_threshold: StrictInt = Field(default=6, ge=1, le=25)
+
+
 class _StalenessTable(BaseModel):
     """The ``[staleness]`` table of ``qms.toml``."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     source: StalenessSource = "git"
+
+
+class _ConfigFile(BaseModel):
+    """The whole of ``qms.toml``: an unknown table or key is an error, not a silent default."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    risk: _RiskTable = Field(default_factory=_RiskTable)
+    staleness: _StalenessTable = Field(default_factory=_StalenessTable)
 
 
 @dataclass(frozen=True)
@@ -66,6 +85,8 @@ class Project:
     config: Config = field(default_factory=Config)
     entries: list[tuple[Path, Record]] = field(default_factory=list)
     load_diagnostics: list[Diagnostic] = field(default_factory=list)
+    skipped: list[Path] = field(default_factory=list)
+    """Files under the root that are not read as records (not YAML, or a linked non-record)."""
 
     @property
     def records(self) -> dict[str, Record]:
@@ -95,7 +116,14 @@ class _UniqueKeyLoader(yaml.SafeLoader):
 def _construct_mapping(loader: _UniqueKeyLoader, node: yaml.MappingNode) -> dict[Any, Any]:
     seen: set[Any] = set()
     for key_node, _ in node.value:
-        key = loader.construct_object(key_node)
+        key = loader.construct_object(key_node, deep=True)
+        if not isinstance(key, Hashable):
+            raise yaml.constructor.ConstructorError(
+                "while constructing a mapping",
+                node.start_mark,
+                "found unhashable key",
+                key_node.start_mark,
+            )
         if key in seen:
             raise yaml.constructor.ConstructorError(
                 None, None, f"duplicate key {key!r}", key_node.start_mark
@@ -160,14 +188,45 @@ def build_project(
     return project
 
 
-def record_files(root: Path) -> Iterator[Path]:
-    """YAML files under ``root``, sorted, skipping hidden directories and files."""
+def _is_yaml(path: Path) -> bool:
+    return path.suffix.lower() in YAML_SUFFIXES
+
+
+@dataclass(frozen=True)
+class Scan:
+    """What a walk of the project folder found."""
+
+    records: list[Path]
+    linked: list[Path]
+    skipped: list[Path]
+
+
+def scan(root: Path) -> Scan:
+    """Walk ``root`` in sorted order, skipping hidden files and folders.
+
+    ``records`` are regular YAML files. ``linked`` are YAML files that are symbolic links, which
+    are refused. ``skipped`` are the other files (and linked folders), except ``qms.toml``.
+    """
+    records: list[Path] = []
+    linked: list[Path] = []
+    skipped: list[Path] = []
     for path in sorted(root.rglob("*")):
         rel = path.relative_to(root)
         if any(part.startswith(".") for part in rel.parts):
             continue
-        if path.is_file() and path.suffix in YAML_SUFFIXES:
-            yield path
+        if path.is_symlink():
+            (linked if _is_yaml(path) else skipped).append(path)
+        elif path.is_file():
+            if _is_yaml(path):
+                records.append(path)
+            elif rel != Path(CONFIG_FILE):
+                skipped.append(path)
+    return Scan(records, linked, skipped)
+
+
+def record_files(root: Path) -> Iterator[Path]:
+    """Record files under ``root``, sorted: regular ``.yaml``/``.yml`` files, any letter case."""
+    yield from scan(root).records
 
 
 def load_config(root: Path) -> tuple[Config, list[Diagnostic]]:
@@ -175,23 +234,34 @@ def load_config(root: Path) -> tuple[Config, list[Diagnostic]]:
     if not path.is_file():
         return Config(), []
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-        staleness = _StalenessTable.model_validate(data.get("staleness", {}))
-        risk = Config.model_validate(data.get("risk", {}))
-        return risk.model_copy(update={"staleness_source": staleness.source}), []
-    except (tomllib.TOMLDecodeError, ValidationError, AttributeError) as exc:
+        parsed = _ConfigFile.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
+    except (tomllib.TOMLDecodeError, ValidationError, UnicodeDecodeError) as exc:
         return Config(), [_err(f"invalid {CONFIG_FILE}: {exc}", path)]
+    config = Config(
+        acceptability_threshold=parsed.risk.acceptability_threshold,
+        staleness_source=parsed.staleness.source,
+    )
+    return config, []
 
 
 def load_project(root: Path) -> Project:
     """Read ``qms.toml`` and every record file under ``root``."""
     config, diags = load_config(root)
+    found = scan(root)
+    diags.extend(
+        _err("record file is a symbolic link; record files must be regular files", path)
+        for path in found.linked
+    )
+    if not found.records and not found.linked:
+        diags.append(_err(f"no record files (*.yaml or *.yml) under {root.as_posix()}", root))
     documents: list[Document] = []
-    for path in record_files(root):
+    for path in found.records:
         try:
             data = safe_load(path.read_text(encoding="utf-8"))
-        except (yaml.YAMLError, UnicodeDecodeError) as exc:
+        except (yaml.YAMLError, UnicodeDecodeError, OSError) as exc:
             diags.append(_err(f"cannot parse YAML: {exc}", path))
             continue
         documents.append(Document(path, data))
-    return build_project(root, documents, config, diags)
+    project = build_project(root, documents, config, diags)
+    project.skipped = list(found.skipped)
+    return project

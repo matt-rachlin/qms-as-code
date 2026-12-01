@@ -9,11 +9,21 @@ from __future__ import annotations
 import datetime as dt
 import re
 from enum import StrEnum
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    computed_field,
+    model_validator,
+)
 
-RiskLevel = Annotated[int, Field(ge=1, le=5)]
+# Strict: a YAML ``4.0``, ``true`` or ``"4"`` is not a risk level, and ``yes`` or ``1`` is not a
+# boolean. YAML already gives real ints and bools, so strict types refuse only the lookalikes.
+RiskLevel = Annotated[StrictInt, Field(ge=1, le=5)]
 RecordId = Annotated[str, Field(min_length=1)]
 NonEmptyText = Annotated[str, Field(min_length=1)]
 
@@ -62,6 +72,12 @@ class Requirement(Record):
     kind: Literal["functional", "performance", "safety", "software"]
     derives_from: list[RecordId] = Field(default_factory=list)
     software_class: Literal["A", "B", "C"] | None = None
+
+    @model_validator(mode="after")
+    def _software_has_class(self) -> Self:
+        if self.kind == "software" and self.software_class is None:
+            raise ValueError("a requirement of kind software needs software_class (A, B or C)")
+        return self
 
     def references(self) -> list[tuple[str, str]]:
         return [("derives_from", t) for t in self.derives_from]
@@ -144,7 +160,7 @@ class Soup(Record):
 
     name: NonEmptyText
     version: NonEmptyText
-    anomaly_list_reviewed: bool
+    anomaly_list_reviewed: StrictBool
     hazards: list[RecordId] = Field(default_factory=list)
 
     def references(self) -> list[tuple[str, str]]:
@@ -178,7 +194,8 @@ MODELS: tuple[type[Record], ...] = (
 MODEL_BY_KIND: dict[Kind, type[Record]] = {m.KIND: m for m in MODELS}
 MODEL_BY_PREFIX: dict[str, type[Record]] = {m.PREFIX: m for m in MODELS}
 
-ID_RE = re.compile(r"^(?P<prefix>[A-Z]+)-(?P<num>\d{3,})$")
+# ASCII only: ``\d`` would also match other scripts' digits, such as Arabic-Indic or full width.
+ID_RE = re.compile(r"^(?P<prefix>[A-Z]+)-(?P<num>[0-9]{3,})$")
 
 # Which kinds each reference field may point at (rule R002).
 ALLOWED_TARGETS: dict[tuple[Kind, str], frozenset[Kind]] = {

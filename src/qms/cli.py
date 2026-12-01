@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Iterator
+from contextlib import contextmanager
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -16,7 +18,7 @@ from qms.dot import render_dot
 from qms.loader import Project, StalenessSource, load_project
 from qms.matrix import build_matrix, render_csv, render_markdown
 from qms.models import Kind
-from qms.output import Format, display_path, render
+from qms.output import Format, display_path, escape_data, render
 from qms.report import ReportInputs, render_report
 from qms.risk import render_risk
 from qms.rules import check as run_check
@@ -51,6 +53,25 @@ class MatrixFormat(StrEnum):
     CSV = "csv"
 
 
+@contextmanager
+def _internal_errors(fmt: Format = Format.TEXT) -> Iterator[None]:
+    """Turn an unexpected exception into one line on stderr and exit status 2.
+
+    Exit 1 means the records have errors; 2 means qms could not do its job (a usage error or a
+    bug). With ``--format github`` the line is also printed as an error annotation.
+    """
+    try:
+        yield
+    except (typer.Exit, typer.Abort):
+        raise
+    except Exception as exc:
+        message = " ".join(f"qms: internal error: {type(exc).__name__}: {exc}".split())
+        if fmt is Format.GITHUB:
+            typer.echo(f"::error title=qms internal error::{escape_data(message)}")
+        typer.echo(message, err=True)
+        raise typer.Exit(2) from None
+
+
 def _load(path: Path) -> Project:
     if not path.is_dir():
         typer.echo(f"not a directory: {path}", err=True)
@@ -76,7 +97,14 @@ def _version(value: bool) -> None:
 @app.callback()
 def main(
     version: Annotated[
-        bool, typer.Option("--version", callback=_version, is_eager=True, help="Show version.")
+        bool,
+        typer.Option(
+            "--version",
+            callback=_version,
+            is_eager=True,
+            metavar="",
+            help="Show the version and exit.",
+        ),
     ] = False,
 ) -> None:
     """qms-as-code."""
@@ -87,10 +115,11 @@ def check(
     path: Annotated[Path, typer.Argument(help="Project folder (holds qms.toml).")] = Path(),
     fmt: Annotated[Format, typer.Option("--format", "-f", help="Output format.")] = Format.TEXT,
 ) -> None:
-    """Run every rule. Exit 1 if any error is found."""
-    project = _load(path)
-    diags = run_check(project, change_times_for(path, project.config.staleness_source))
-    typer.echo(render(fmt, diags, len(project.entries)))
+    """Run every rule. Exit 1 if any error is found, 2 if qms itself fails."""
+    with _internal_errors(fmt):
+        project = _load(path)
+        diags = run_check(project, change_times_for(path, project.config.staleness_source))
+        typer.echo(render(fmt, diags, len(project.entries), project.skipped))
     if has_errors(diags):
         raise typer.Exit(1)
 
@@ -104,7 +133,8 @@ def new(
     if not path.is_dir():
         typer.echo(f"not a directory: {path}", err=True)
         raise typer.Exit(2)
-    created = new_record(path, kind)
+    with _internal_errors():
+        created = new_record(path, kind)
     typer.echo(display_path(created))
 
 
@@ -117,20 +147,23 @@ def matrix(
     out: OutOption = None,
 ) -> None:
     """Traceability matrix: UN -> REQ -> TST -> RES and HAZ -> RC -> REQ. Gaps read MISSING."""
-    built = build_matrix(_load(path))
-    _emit(render_csv(built) if fmt is MatrixFormat.CSV else render_markdown(built), out)
+    with _internal_errors():
+        built = build_matrix(_load(path))
+        _emit(render_csv(built) if fmt is MatrixFormat.CSV else render_markdown(built), out)
 
 
 @app.command()
 def risk(path: ProjectArg = Path(), out: OutOption = None) -> None:
     """Initial and residual risk on a 5x5 severity by probability grid, as Markdown."""
-    _emit(render_risk(_load(path)), out)
+    with _internal_errors():
+        _emit(render_risk(_load(path)), out)
 
 
 @app.command()
 def graph(path: ProjectArg = Path(), out: OutOption = None) -> None:
     """The trace graph as Graphviz DOT (render with: dot -Tsvg)."""
-    _emit(render_dot(_load(path)), out)
+    with _internal_errors():
+        _emit(render_dot(_load(path)), out)
 
 
 @app.command()
@@ -150,7 +183,8 @@ def report(
         except ValueError:
             typer.echo(f"--as-of must be a date as YYYY-MM-DD, not {as_of!r}", err=True)
             raise typer.Exit(2) from None
-    project = _load(path)
-    diags = run_check(project, change_times_for(path, project.config.staleness_source))
-    inputs = ReportInputs(diags, commit_for(path), as_of_date)
-    _emit(render_report(project, inputs), out)
+    with _internal_errors():
+        project = _load(path)
+        diags = run_check(project, change_times_for(path, project.config.staleness_source))
+        inputs = ReportInputs(diags, commit_for(path), as_of_date)
+        _emit(render_report(project, inputs), out)

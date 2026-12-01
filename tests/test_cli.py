@@ -156,3 +156,67 @@ def test_new_record_makes_project_fail_until_filled(tmp_path: Path) -> None:
     diags = check(load_project(root), FixedChangeTimes(default=FIXTURE_CHANGED))
     assert {d.rule for d in diags} == {"R003", "R011"}
     assert minimal_records()  # fixture itself untouched
+
+
+# --- skipped files, internal errors, help ---------------------------------------------------
+
+
+def test_check_lists_skipped_files(tmp_path: Path, fixed_clock: None) -> None:
+    root = tmp_path / "p"
+    shutil.copytree(MINIMAL, root)
+    (root / "README.md").write_text("# notes\n", encoding="utf-8")
+    text = runner.invoke(cli.app, ["check", str(root)])
+    assert text.exit_code == 0, text.output
+    assert f"skipped 1 file(s) that are not records: {(root / 'README.md').as_posix()}" in (
+        text.output
+    )
+    payload = json.loads(runner.invoke(cli.app, ["check", "-f", "json", str(root)]).output)
+    assert payload["skipped"] == [(root / "README.md").as_posix()]
+
+
+def test_check_reports_an_empty_folder(tmp_path: Path) -> None:
+    result = runner.invoke(cli.app, ["check", str(tmp_path)])
+    assert result.exit_code == 1
+    assert "no record files" in result.output
+
+
+def test_unhashable_key_does_not_crash_check(tmp_path: Path, fixed_clock: None) -> None:
+    root = tmp_path / "p"
+    shutil.copytree(MINIMAL, root)
+    (root / "UN-009.yaml").write_text("id: UN-009\n? [a, b]\n: 1\n", encoding="utf-8")
+    result = runner.invoke(cli.app, ["check", str(root)])
+    assert result.exit_code == 1
+    assert "R000 error" in result.output
+    assert "unhashable key" in result.output
+
+
+def _explode(_: Path) -> None:
+    raise RuntimeError("boom\nsecond line")
+
+
+@pytest.mark.parametrize("command", ["check", "matrix", "risk", "graph", "report"])
+def test_internal_error_exits_2_with_one_line(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, command: str
+) -> None:
+    monkeypatch.setattr(cli, "load_project", _explode)
+    result = runner.invoke(cli.app, [command, str(tmp_path)])
+    assert result.exit_code == 2
+    assert result.stderr == "qms: internal error: RuntimeError: boom second line\n"
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+def test_internal_error_is_a_github_annotation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(cli, "load_project", _explode)
+    result = runner.invoke(cli.app, ["check", "--format", "github", str(tmp_path)])
+    assert result.exit_code == 2
+    assert result.stdout == (
+        "::error title=qms internal error::qms: internal error: RuntimeError: boom second line\n"
+    )
+
+
+def test_version_is_a_plain_flag_in_help() -> None:
+    result = runner.invoke(cli.app, ["--help"], env={"COLUMNS": "100"})
+    line = next(ln for ln in result.output.splitlines() if "--version" in ln)
+    assert "<bool>" not in line
