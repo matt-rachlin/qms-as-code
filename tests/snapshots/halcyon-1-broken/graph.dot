@@ -1,0 +1,121 @@
+digraph qms {
+  rankdir=LR;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=8];
+  // user_need
+  "UN-001" [shape=box, style="rounded", label="UN-001"];
+  "UN-002" [shape=box, style="rounded", label="UN-002"];
+  "UN-003" [shape=box, style="rounded", label="UN-003"];
+  "UN-004" [shape=box, style="rounded", label="UN-004"];
+  // requirement
+  "REQ-001" [shape=box, label="REQ-001"];
+  "REQ-002" [shape=box, label="REQ-002"];
+  "REQ-003" [shape=box, label="REQ-003"];
+  "REQ-004" [shape=box, label="REQ-004"];
+  "REQ-005" [shape=box, label="REQ-005"];
+  "REQ-006" [shape=box, label="REQ-006"];
+  "REQ-007" [shape=box, label="REQ-007"];
+  "REQ-008" [shape=box, label="REQ-008"];
+  // hazard
+  "HAZ-001" [shape=octagon, label="HAZ-001"];
+  "HAZ-002" [shape=octagon, label="HAZ-002"];
+  "HAZ-003" [shape=octagon, label="HAZ-003"];
+  // risk_control
+  "RC-001" [shape=hexagon, label="RC-001"];
+  "RC-002" [shape=hexagon, label="RC-002"];
+  "RC-003" [shape=hexagon, label="RC-003"];
+  "RC-004" [shape=hexagon, label="RC-004"];
+  "RC-005" [shape=hexagon, label="RC-005"];
+  // test
+  "TST-001" [shape=parallelogram, label="TST-001"];
+  "TST-002" [shape=parallelogram, label="TST-002"];
+  "TST-004" [shape=parallelogram, label="TST-004"];
+  "TST-005" [shape=parallelogram, label="TST-005"];
+  "TST-006" [shape=parallelogram, label="TST-006"];
+  "TST-007" [shape=parallelogram, label="TST-007"];
+  "TST-008" [shape=parallelogram, label="TST-008"];
+  "TST-009" [shape=parallelogram, label="TST-009"];
+  "TST-010" [shape=parallelogram, label="TST-010"];
+  // result
+  "RES-001" [shape=note, color=red, label="RES-001\nfail"];
+  "RES-002" [shape=note, label="RES-002\npass"];
+  "RES-003" [shape=note, label="RES-003\npass"];
+  "RES-005" [shape=note, label="RES-005\npass"];
+  "RES-006" [shape=note, label="RES-006\npass"];
+  "RES-007" [shape=note, color=red, label="RES-007\nfail"];
+  "RES-008" [shape=note, label="RES-008\npass"];
+  "RES-009" [shape=note, label="RES-009\npass"];
+  "RES-010" [shape=note, label="RES-010\npass"];
+  "RES-020" [shape=note, label="RES-020\npass"];
+  // soup
+  "SOUP-001" [shape=component, label="SOUP-001"];
+  "SOUP-002" [shape=component, label="SOUP-002"];
+  "SOUP-003" [shape=component, label="SOUP-003"];
+  // design_review
+  "DR-001" [shape=folder, label="DR-001"];
+  "DR-002" [shape=folder, label="DR-002"];
+  // referenced but not found
+  "REQ-099" [shape=box, style=dashed, color=red, label="REQ-099\n(not found)"];
+  // references
+  "DR-001" -> "REQ-001" [label="items_reviewed"];
+  "DR-001" -> "REQ-002" [label="items_reviewed"];
+  "DR-001" -> "REQ-003" [label="items_reviewed"];
+  "DR-001" -> "REQ-004" [label="items_reviewed"];
+  "DR-001" -> "REQ-005" [label="items_reviewed"];
+  "DR-001" -> "REQ-006" [label="items_reviewed"];
+  "DR-001" -> "REQ-007" [label="items_reviewed"];
+  "DR-001" -> "REQ-099" [label="items_reviewed"];
+  "DR-001" -> "UN-001" [label="items_reviewed"];
+  "DR-001" -> "UN-002" [label="items_reviewed"];
+  "DR-001" -> "UN-003" [label="items_reviewed"];
+  "DR-001" -> "UN-004" [label="items_reviewed"];
+  "DR-002" -> "HAZ-001" [label="items_reviewed"];
+  "DR-002" -> "HAZ-002" [label="items_reviewed"];
+  "DR-002" -> "HAZ-003" [label="items_reviewed"];
+  "DR-002" -> "RC-001" [label="items_reviewed"];
+  "DR-002" -> "RC-002" [label="items_reviewed"];
+  "DR-002" -> "RC-003" [label="items_reviewed"];
+  "DR-002" -> "RC-004" [label="items_reviewed"];
+  "HAZ-001" -> "RC-001" [label="controls"];
+  "HAZ-001" -> "RC-002" [label="controls"];
+  "HAZ-002" -> "RC-003" [label="controls"];
+  "HAZ-003" -> "RC-004" [label="controls"];
+  "HAZ-003" -> "RC-005" [label="controls"];
+  "RC-001" -> "REQ-003" [label="implemented_by"];
+  "RC-002" -> "REQ-004" [label="implemented_by"];
+  "RC-003" -> "REQ-006" [label="implemented_by"];
+  "RC-004" -> "REQ-007" [label="implemented_by"];
+  "REQ-001" -> "UN-001" [label="derives_from"];
+  "REQ-002" -> "UN-001" [label="derives_from"];
+  "REQ-003" -> "UN-002" [label="derives_from"];
+  "REQ-004" -> "UN-002" [label="derives_from"];
+  "REQ-005" -> "UN-003" [label="derives_from"];
+  "REQ-006" -> "REQ-001" [label="derives_from"];
+  "REQ-007" -> "UN-003" [label="derives_from"];
+  "REQ-008" -> "UN-003" [label="derives_from"];
+  "RES-001" -> "TST-002" [label="test"];
+  "RES-002" -> "TST-001" [label="test"];
+  "RES-003" -> "TST-002" [label="test"];
+  "RES-005" -> "TST-004" [label="test"];
+  "RES-006" -> "TST-005" [label="test"];
+  "RES-007" -> "TST-006" [label="test"];
+  "RES-008" -> "TST-007" [label="test"];
+  "RES-009" -> "TST-008" [label="test"];
+  "RES-010" -> "TST-009" [label="test"];
+  "RES-020" -> "TST-010" [label="test"];
+  "SOUP-001" -> "HAZ-001" [label="hazards"];
+  "SOUP-001" -> "HAZ-003" [label="hazards"];
+  "SOUP-002" -> "HAZ-002" [label="hazards"];
+  "TST-001" -> "REQ-001" [label="verifies"];
+  "TST-002" -> "REQ-002" [label="verifies"];
+  "TST-004" -> "RC-001" [label="verifies"];
+  "TST-004" -> "REQ-003" [label="verifies"];
+  "TST-005" -> "REQ-004" [label="verifies"];
+  "TST-006" -> "REQ-005" [label="verifies"];
+  "TST-007" -> "RC-003" [label="verifies"];
+  "TST-007" -> "REQ-006" [label="verifies"];
+  "TST-008" -> "RC-004" [label="verifies"];
+  "TST-008" -> "REQ-007" [label="verifies"];
+  "TST-009" -> "REQ-006" [label="verifies"];
+  "TST-010" -> "RC-002" [label="verifies"];
+}

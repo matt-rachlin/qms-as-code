@@ -1,17 +1,24 @@
-"""Command line: ``qms check`` and ``qms new``."""
+"""Command line: ``qms check``, ``qms new`` and the reports (``matrix``, ``risk``, ``graph``,
+``report``)."""
 
 from __future__ import annotations
 
+import datetime as dt
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from qms import __version__
-from qms.changetimes import ChangeTimes, change_times_from_source
-from qms.loader import StalenessSource, load_project
+from qms.changetimes import ChangeTimes, change_times_from_source, records_commit
+from qms.dot import render_dot
+from qms.loader import Project, StalenessSource, load_project
+from qms.matrix import build_matrix, render_csv, render_markdown
 from qms.models import Kind
 from qms.output import Format, display_path, render
+from qms.report import ReportInputs, render_report
+from qms.risk import render_risk
 from qms.rules import check as run_check
 from qms.rules import has_errors
 from qms.scaffold import new_record
@@ -26,6 +33,38 @@ app = typer.Typer(
 def change_times_for(root: Path, source: StalenessSource = "git") -> ChangeTimes:
     """The change-time source the commands use, from ``[staleness] source``; replaced in tests."""
     return change_times_from_source(root, source)
+
+
+def commit_for(root: Path) -> tuple[str, bool] | None:
+    """The records commit ``qms report`` shows; replaced in tests."""
+    return records_commit(root)
+
+
+ProjectArg = Annotated[Path, typer.Argument(help="Project folder (holds qms.toml).")]
+OutOption = Annotated[
+    Path | None, typer.Option("--out", "-o", help="Write to this file instead of stdout.")
+]
+
+
+class MatrixFormat(StrEnum):
+    MARKDOWN = "markdown"
+    CSV = "csv"
+
+
+def _load(path: Path) -> Project:
+    if not path.is_dir():
+        typer.echo(f"not a directory: {path}", err=True)
+        raise typer.Exit(2)
+    return load_project(path)
+
+
+def _emit(text: str, out: Path | None) -> None:
+    if out is None:
+        typer.echo(text, nl=False)
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    typer.echo(f"wrote {display_path(out)}", err=True)
 
 
 def _version(value: bool) -> None:
@@ -49,10 +88,7 @@ def check(
     fmt: Annotated[Format, typer.Option("--format", "-f", help="Output format.")] = Format.TEXT,
 ) -> None:
     """Run every rule. Exit 1 if any error is found."""
-    if not path.is_dir():
-        typer.echo(f"not a directory: {path}", err=True)
-        raise typer.Exit(2)
-    project = load_project(path)
+    project = _load(path)
     diags = run_check(project, change_times_for(path, project.config.staleness_source))
     typer.echo(render(fmt, diags, len(project.entries)))
     if has_errors(diags):
@@ -70,3 +106,51 @@ def new(
         raise typer.Exit(2)
     created = new_record(path, kind)
     typer.echo(display_path(created))
+
+
+@app.command()
+def matrix(
+    path: ProjectArg = Path(),
+    fmt: Annotated[
+        MatrixFormat, typer.Option("--format", "-f", help="Output format.")
+    ] = MatrixFormat.MARKDOWN,
+    out: OutOption = None,
+) -> None:
+    """Traceability matrix: UN -> REQ -> TST -> RES and HAZ -> RC -> REQ. Gaps read MISSING."""
+    built = build_matrix(_load(path))
+    _emit(render_csv(built) if fmt is MatrixFormat.CSV else render_markdown(built), out)
+
+
+@app.command()
+def risk(path: ProjectArg = Path(), out: OutOption = None) -> None:
+    """Initial and residual risk on a 5x5 severity by probability grid, as Markdown."""
+    _emit(render_risk(_load(path)), out)
+
+
+@app.command()
+def graph(path: ProjectArg = Path(), out: OutOption = None) -> None:
+    """The trace graph as Graphviz DOT (render with: dot -Tsvg)."""
+    _emit(render_dot(_load(path)), out)
+
+
+@app.command()
+def report(
+    path: ProjectArg = Path(),
+    out: OutOption = None,
+    as_of: Annotated[
+        str | None,
+        typer.Option("--as-of", help="Date (YYYY-MM-DD) to print in the report. No date if unset."),
+    ] = None,
+) -> None:
+    """Design-history-style Markdown bundle: facts, rule results, open items, matrix, risk."""
+    as_of_date = None
+    if as_of is not None:
+        try:
+            as_of_date = dt.date.fromisoformat(as_of)
+        except ValueError:
+            typer.echo(f"--as-of must be a date as YYYY-MM-DD, not {as_of!r}", err=True)
+            raise typer.Exit(2) from None
+    project = _load(path)
+    diags = run_check(project, change_times_for(path, project.config.staleness_source))
+    inputs = ReportInputs(diags, commit_for(path), as_of_date)
+    _emit(render_report(project, inputs), out)
