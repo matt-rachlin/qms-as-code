@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from qms.loader import Project
-from qms.models import Kind, Record, Requirement, Result
+from qms.models import Kind, Record, Requirement, Result, id_number
 
 
 @dataclass(frozen=True, order=True)
@@ -50,9 +50,9 @@ class RefGraph:
         return [self.records[i] for i in sorted(ids) if i in self.records]
 
     def results_for(self, test_id: str) -> list[Result]:
-        """Results of one test, oldest first (date, then id)."""
+        """Results of one test, oldest first (date, then id number)."""
         found = [r for r in self.referrers(test_id, "test") if isinstance(r, Result)]
-        return sorted(found, key=lambda r: (r.date, r.id))
+        return sorted(found, key=lambda r: (r.date, id_number(r.id), r.id))
 
     def latest_result(self, test_id: str) -> Result | None:
         results = self.results_for(test_id)

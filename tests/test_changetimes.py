@@ -54,7 +54,9 @@ def test_commit_time_is_used_for_clean_files(tmp_path: Path) -> None:
     (proj / "REQ-003.yaml").write_text("id: REQ-003\n", encoding="utf-8")
 
     times = GitChangeTimes(proj)
-    assert times.changed_at(proj / "REQ-001.yaml") == dt.datetime(2026, 3, 4, 5, 6, 7, tzinfo=dt.UTC)
+    assert times.changed_at(proj / "REQ-001.yaml") == dt.datetime(
+        2026, 3, 4, 5, 6, 7, tzinfo=dt.UTC
+    )
     assert times.changed_at(proj / "REQ-002.yaml") == dt.datetime(2026, 5, 6, tzinfo=dt.UTC)
     # Untracked: falls back to mtime, which is now.
     untracked = times.changed_at(proj / "REQ-003.yaml")

@@ -122,7 +122,7 @@ def parse_record(doc: Document) -> Record | Diagnostic:
         problems = "; ".join(
             f"{'.'.join(str(p) for p in e['loc']) or '<record>'}: {e['msg']}" for e in exc.errors()
         )
-        return _err(f"invalid {model.KIND.value}: {problems}", doc.path, raw_id)
+        return _err(f"{raw_id} is not a valid {model.KIND.value}: {problems}", doc.path, raw_id)
 
 
 def build_project(

@@ -93,9 +93,7 @@ class GitChangeTimes:
                 self.committed.setdefault(toplevel / line, current)
 
     def _read_status(self, toplevel: Path, rel: str) -> None:
-        out = _git(
-            toplevel, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", rel
-        )
+        out = _git(toplevel, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", rel)
         if out is None:
             return
         parts = out.split("\0")
